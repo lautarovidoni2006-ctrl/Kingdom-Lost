@@ -1,0 +1,3074 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KINGDOM LOST — Pixel RPG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --kl-bg: #050814;
+      --kl-panel-top: rgba(24, 44, 92, 0.96);
+      --kl-panel-bot: rgba(8, 15, 36, 0.98);
+      --kl-gold: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--kl-bg);
+      font-family: 'VT323', monospace;
+      color: #f8fafc;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .font-retro {
+      font-family: 'VT323', monospace;
+    }
+
+    canvas {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Classic 16-bit / Chrono Trigger / GBA Framed Windows */
+    .kl-box {
+      background: linear-gradient(180deg, var(--kl-panel-top) 0%, var(--kl-panel-bot) 100%);
+      border: 3px solid #e2e8f0;
+      box-shadow:
+        inset 0 0 0 2px #1e293b,
+        0 8px 20px rgba(0, 0, 0, 0.8);
+      border-radius: 6px;
+    }
+
+    .kl-box-sm {
+      background: linear-gradient(180deg, rgba(22, 40, 82, 0.95) 0%, rgba(8, 14, 32, 0.97) 100%);
+      border: 2px solid #cbd5e1;
+      box-shadow: inset 0 0 0 1px #0f172a, 0 4px 12px rgba(0, 0, 0, 0.65);
+      border-radius: 6px;
+    }
+
+    .kl-btn {
+      background: linear-gradient(180deg, #27468a 0%, #112042 100%);
+      border: 2px solid #94a3b8;
+      border-radius: 5px;
+      color: #f8fafc;
+      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+      cursor: pointer;
+    }
+
+    .kl-btn:hover:not(:disabled), .kl-btn.active {
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, #355cb3 0%, #192f61 100%);
+      color: #fef08a;
+    }
+
+    .kl-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .kl-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #091024;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .float-slow {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    @keyframes pulseArrow {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(4px); }
+    }
+    .pulse-arrow {
+      animation: pulseArrow 0.65s infinite;
+    }
+
+    #touch-joystick-base {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen overflow-hidden relative select-none">
+
+  <div id="game-container" class="relative w-full h-full flex items-center justify-center bg-[#050814] overflow-hidden">
+    <!-- Primary Game Canvas -->
+    <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+
+    <!-- ===================================================================== -->
+    <!-- 1. TITLE SCREEN                                                       -->
+    <!-- ===================================================================== -->
+    <div id="screen-title" class="absolute inset-0 flex flex-col items-center justify-between py-6 sm:py-10 px-4 z-30 bg-gradient-to-b from-slate-950/45 via-slate-950/25 to-slate-950/85">
+      <div class="text-center mt-2 sm:mt-6 float-slow">
+        <div class="inline-block px-3 py-1 mb-2.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-300 text-xs sm:text-sm font-pixel tracking-wider">
+          16-BIT / GBA PIXEL ACTION-TURN RPG
+        </div>
+        <h1 class="font-pixel text-3xl sm:text-5xl md:text-6xl text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-orange-600 drop-shadow-[0_5px_0_rgba(15,23,42,1)] tracking-wider leading-tight">
+          KINGDOM LOST
+        </h1>
+        <p class="font-retro text-lg sm:text-2xl text-slate-100 mt-2 drop-shadow-[0_2px_2px_rgba(0,0,0,0.95)]">
+          Los 5 Cristales • Mazmorras y Templos • La Sombra de Daedra
+        </p>
+      </div>
+
+      <div class="kl-box p-5 sm:p-6 w-full max-w-md flex flex-col gap-3 items-center mb-2 sm:mb-6">
+        <button id="btn-title-play" class="kl-btn w-full py-3.5 px-6 font-pixel text-base sm:text-lg text-amber-300 border-amber-400 shadow-lg flex items-center justify-center gap-3">
+          <span>▶</span> <span>JUGAR</span>
+        </button>
+        <button id="btn-title-continue" class="kl-btn w-full py-3 px-6 font-pixel text-xs sm:text-sm hidden items-center justify-center gap-2">
+          <span>💾</span> <span>CONTINUAR PARTIDA</span>
+        </button>
+        <div class="text-center text-slate-300 text-base sm:text-lg mt-1 leading-tight">
+          <span class="text-amber-300">PC:</span> WASD / Flechas • Enter / Z • Esc / X<br/>
+          <span class="text-amber-300">Móvil:</span> Joystick Táctil + Botones A / B
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 2. PARTY CREATION SCREEN (4 HEROES, 10 CLASSES, EDITABLE NAMES)       -->
+    <!-- ===================================================================== -->
+    <div id="screen-party" class="hidden absolute inset-0 z-30 bg-slate-950/95 flex flex-col p-2 sm:p-4 overflow-hidden">
+      <div class="kl-box-sm px-3 py-2 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div>
+          <h2 class="font-pixel text-xs sm:text-base text-amber-300">ELIGE TU GRUPO DE 4 AVENTUREROS</h2>
+          <p class="text-slate-300 text-base sm:text-lg leading-none mt-1">Edita sus nombres y asigna cualquiera de las 10 clases antes de escuchar el prólogo</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-party-random" class="kl-btn px-3 py-1.5 text-base sm:text-lg">🎲 Aleatorio</button>
+          <button id="btn-party-back" class="kl-btn px-3 py-1.5 text-base sm:text-lg">← Inicio</button>
+        </div>
+      </div>
+
+      <div id="party-slots-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 my-2.5 flex-1 overflow-y-auto pr-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="kl-box-sm px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
+        <div class="text-slate-300 text-base sm:text-lg text-center sm:text-left">
+          El <span class="text-amber-300 font-bold">Héroe #1</span> encabeza la fila en el mapa y recibe más atención en vanguardia.
+        </div>
+        <button id="btn-start-adventure" class="kl-btn w-full sm:w-auto py-3 px-6 font-pixel text-xs sm:text-sm text-amber-300 border-amber-400">
+          ⚔️ CONTINUAR AL PRÓLOGO
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 3. PROLOGUE MODAL (DARK KNIGHT DAEDRA & THE 5 CRYSTALS)              -->
+    <!-- ===================================================================== -->
+    <div id="modal-prologue" class="hidden absolute inset-0 z-40 bg-slate-950/90 flex items-center justify-center p-3 sm:p-6">
+      <div class="kl-box w-full max-w-2xl p-5 sm:p-7 flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-slate-600 pb-2">
+          <span class="font-pixel text-xs sm:text-sm text-amber-300">PRÓLOGO • LA SOMBRA DE DAEDRA</span>
+          <span id="prologue-step-indicator" class="text-slate-400 text-lg">1 / 3</span>
+        </div>
+        <div id="prologue-text" class="text-xl sm:text-2xl text-slate-100 leading-relaxed min-h-[120px]"></div>
+        <div class="flex justify-between items-center pt-2">
+          <button id="btn-prologue-skip" class="kl-btn px-3 py-1.5 text-base sm:text-lg text-slate-300">Saltar prólogo</button>
+          <button id="btn-prologue-next" class="kl-btn px-5 py-2 font-pixel text-xs text-amber-300 border-amber-400">SIGUIENTE ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 4. EXPLORATION HUD + CRYSTALS + TOP-RIGHT MINIMAP (HIDES IN BATTLE)  -->
+    <!-- ===================================================================== -->
+    <div id="hud-exploration" class="hidden absolute inset-0 pointer-events-none z-20">
+      <!-- Top Left: Zone Info, 5 Crystals Tracker, Gold & Menu -->
+      <div class="absolute top-2.5 left-2.5 flex flex-col gap-1.5 pointer-events-auto max-w-[62vw]">
+        <div class="kl-box-sm px-3 py-1.5 flex items-center gap-2.5">
+          <span id="hud-zone-icon" class="text-lg sm:text-xl">🌍</span>
+          <div>
+            <div id="hud-zone-name" class="font-pixel text-[10px] sm:text-xs text-amber-300 leading-tight">MAPAMUNDI DE KINGDOM LOST</div>
+            <div id="hud-zone-sub" class="text-slate-300 text-sm sm:text-base leading-none">Vista Global • Pueblos, Mazmorras y 5 Templos</div>
+          </div>
+        </div>
+
+        <!-- 5 Elemental Crystals Tracker -->
+        <div class="kl-box-sm px-2.5 py-1 flex items-center gap-2 text-sm sm:text-base">
+          <span class="text-slate-300 text-xs sm:text-sm">Cristales:</span>
+          <div id="hud-crystals-row" class="flex items-center gap-1.5">
+            <!-- 5 crystal gems rendered dynamically -->
+          </div>
+          <span id="hud-crystal-count" class="text-amber-300 font-bold ml-1">0/5</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <div class="kl-box-sm px-2.5 py-1 text-base sm:text-lg text-amber-300 flex items-center gap-1">
+            <span>🪙</span> <span id="hud-gold">300</span> G
+          </div>
+          <button id="btn-open-menu" class="kl-btn px-3 py-1 text-base sm:text-lg flex items-center gap-1">
+            <span>🎒</span> <span>Menú</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Right: MINIMAP (Automatically hidden during combat) -->
+      <div id="minimap-wrapper" class="absolute top-2.5 right-2.5 kl-box-sm p-1.5 pointer-events-auto flex flex-col items-center">
+        <div class="w-full flex items-center justify-between px-1 mb-1">
+          <span class="font-pixel text-[8px] text-amber-300">MINIMAPA</span>
+          <span id="minimap-coords" class="text-xs text-slate-300 leading-none">0,0</span>
+        </div>
+        <canvas id="minimapCanvas" width="128" height="128" class="w-24 h-24 sm:w-32 sm:h-32 rounded border border-slate-600 bg-slate-950"></canvas>
+      </div>
+
+      <!-- Interaction Prompt -->
+      <div id="hud-interact-prompt" class="hidden absolute bottom-24 sm:bottom-16 left-1/2 -translate-x-1/2 kl-box-sm px-4 py-1.5 pointer-events-auto cursor-pointer border-amber-400">
+        <span id="hud-interact-text" class="text-amber-200 text-lg sm:text-xl font-bold">Pulsa [A / Enter] para interactuar</span>
+      </div>
+
+      <!-- Party Mini Status Strip (Desktop / Tablet) -->
+      <div id="hud-party-strip" class="hidden md:flex absolute bottom-2.5 left-2.5 gap-1.5 pointer-events-auto"></div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="md:hidden absolute inset-x-0 bottom-3 px-4 flex items-end justify-between pointer-events-none">
+        <div id="touch-joystick-base" class="w-28 h-28 rounded-full bg-slate-900/70 border-2 border-slate-400/60 relative flex items-center justify-center pointer-events-auto shadow-lg">
+          <div class="w-10 h-10 rounded-full border border-slate-500/40"></div>
+          <div id="touch-joystick-knob" class="w-11 h-11 rounded-full bg-amber-400/85 border-2 border-white shadow-md absolute"></div>
+        </div>
+        <div class="flex items-center gap-3 pointer-events-auto mb-1">
+          <button id="btn-touch-menu" class="w-12 h-12 rounded-full bg-slate-800/90 border-2 border-slate-300 text-slate-100 font-pixel text-xs shadow-lg active:scale-95 flex items-center justify-center">B</button>
+          <button id="btn-touch-action" class="w-14 h-14 rounded-full bg-amber-500/95 border-2 border-amber-100 text-slate-950 font-pixel text-sm shadow-lg active:scale-95 flex items-center justify-center">A</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 5. CHRONO TRIGGER STYLE TURN-BASED BATTLE UI                          -->
+    <!-- ===================================================================== -->
+    <div id="screen-battle" class="hidden absolute inset-0 z-25 flex flex-col justify-between pointer-events-none">
+      <!-- Top Battle Banner & Turn Queue -->
+      <div class="p-2 sm:p-3 flex flex-col sm:flex-row items-center justify-between gap-2 pointer-events-auto">
+        <div class="kl-box-sm px-4 py-1.5 text-center sm:text-left w-full sm:w-auto">
+          <span id="battle-message" class="text-lg sm:text-2xl text-amber-200">¡Combate iniciado!</span>
+        </div>
+        <div id="battle-turn-order" class="kl-box-sm px-3 py-1 flex items-center gap-1.5 text-sm sm:text-base overflow-x-auto max-w-full"></div>
+      </div>
+
+      <!-- Target Selection Hint -->
+      <div id="battle-target-hint" class="hidden self-center kl-box-sm px-4 py-1.5 border-amber-400 pointer-events-auto">
+        <span id="battle-target-text" class="text-amber-300 text-lg sm:text-xl">Selecciona objetivo</span>
+        <button id="btn-battle-cancel-target" class="ml-3 px-2 py-0.5 bg-red-900/80 border border-red-400 rounded text-sm text-red-100">Cancelar</button>
+      </div>
+
+      <!-- Bottom Chrono Trigger Split Window -->
+      <div class="p-2 sm:p-3 w-full max-w-6xl mx-auto pointer-events-auto">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-stretch">
+          <div id="battle-command-box" class="md:col-span-5 kl-box p-2.5 flex flex-col justify-between min-h-[148px]">
+            <div class="flex items-center justify-between border-b border-slate-600 pb-1 mb-1.5">
+              <span id="battle-active-hero-name" class="font-pixel text-[11px] sm:text-xs text-amber-300">TURNO: HÉROE</span>
+              <span id="battle-submenu-title" class="text-sm text-slate-300">Comandos</span>
+            </div>
+
+            <div id="battle-main-cmds" class="grid grid-cols-2 gap-1.5 flex-1">
+              <button data-cmd="attack" class="kl-btn px-3 py-1.5 text-left text-lg sm:text-xl flex items-center gap-2">
+                <span>⚔️</span> <span>Atacar</span>
+              </button>
+              <button data-cmd="skills" class="kl-btn px-3 py-1.5 text-left text-lg sm:text-xl flex items-center gap-2">
+                <span>✨</span> <span>Habilidad</span>
+              </button>
+              <button data-cmd="items" class="kl-btn px-3 py-1.5 text-left text-lg sm:text-xl flex items-center gap-2">
+                <span>🧪</span> <span>Objeto</span>
+              </button>
+              <button data-cmd="defend" class="kl-btn px-3 py-1.5 text-left text-lg sm:text-xl flex items-center gap-2">
+                <span>🛡️</span> <span>Defender</span>
+              </button>
+              <button data-cmd="flee" class="kl-btn col-span-2 px-3 py-1 text-center text-base sm:text-lg text-slate-300">
+                🏃 Huir
+              </button>
+            </div>
+
+            <div id="battle-sub-list" class="hidden flex-col gap-1 max-h-36 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="md:col-span-7 kl-box p-2.5 flex flex-col justify-between">
+            <div class="grid grid-cols-4 text-xs sm:text-sm text-slate-400 border-b border-slate-700 pb-1 mb-1 px-1 font-pixel text-[9px] sm:text-[10px]">
+              <span>HÉROE</span>
+              <span class="text-right">PV</span>
+              <span class="text-right">PM</span>
+              <span class="text-right">ESTADO</span>
+            </div>
+            <div id="battle-party-rows" class="flex flex-col gap-1.5 justify-center flex-1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 6. SHOPS MODAL                                                        -->
+    <!-- ===================================================================== -->
+    <div id="modal-shop" class="hidden absolute inset-0 z-40 bg-slate-950/80 flex items-center justify-center p-2 sm:p-4">
+      <div class="kl-box w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-600 flex items-center justify-between bg-slate-900/60">
+          <div class="flex items-center gap-3">
+            <span id="shop-icon" class="text-2xl sm:text-3xl">⚒️</span>
+            <div>
+              <h3 id="shop-title" class="font-pixel text-xs sm:text-base text-amber-300">TIENDA</h3>
+              <p id="shop-subtitle" class="text-slate-300 text-base sm:text-lg leading-none mt-1"></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="kl-box-sm px-3 py-1 text-amber-300 text-lg sm:text-xl">
+              🪙 <span id="shop-gold">0</span> G
+            </div>
+            <button id="btn-close-shop" class="kl-btn px-3 py-1.5 text-base sm:text-lg text-red-200 border-red-400/70">✕ Salir</button>
+          </div>
+        </div>
+
+        <div class="p-3 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-3 overflow-y-auto flex-1">
+          <div id="shop-items-list" class="md:col-span-7 flex flex-col gap-2 overflow-y-auto max-h-[55vh] pr-1"></div>
+          <div class="md:col-span-5 kl-box-sm p-3 flex flex-col justify-between bg-slate-950/60">
+            <div>
+              <div class="font-pixel text-[10px] text-amber-300 mb-2 border-b border-slate-700 pb-1">DETALLE Y COMPATIBILIDAD</div>
+              <div id="shop-detail-box" class="text-base sm:text-lg text-slate-200 space-y-2">
+                <p class="text-slate-400">Elige un objeto o habilidad para inspeccionar.</p>
+              </div>
+            </div>
+            <div id="shop-feedback" class="mt-3 text-center text-base sm:text-lg text-emerald-300 min-h-[24px]"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 7. PAUSE / PARTY MENU MODAL                                           -->
+    <!-- ===================================================================== -->
+    <div id="modal-menu" class="hidden absolute inset-0 z-40 bg-slate-950/85 flex items-center justify-center p-2 sm:p-4">
+      <div class="kl-box w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-3 py-2.5 border-b border-slate-600 flex flex-wrap items-center justify-between gap-2 bg-slate-900/70">
+          <div class="flex flex-wrap gap-1.5">
+            <button data-tab="equip" class="menu-tab-btn kl-btn active px-3 py-1.5 text-base sm:text-lg">⚔️ Equipo</button>
+            <button data-tab="skills" class="menu-tab-btn kl-btn px-3 py-1.5 text-base sm:text-lg">✨ Habilidades</button>
+            <button data-tab="items" class="menu-tab-btn kl-btn px-3 py-1.5 text-base sm:text-lg">🧪 Mochila</button>
+            <button data-tab="crystals" class="menu-tab-btn kl-btn px-3 py-1.5 text-base sm:text-lg">💎 Cristales</button>
+            <button data-tab="formation" class="menu-tab-btn kl-btn px-3 py-1.5 text-base sm:text-lg">🔄 Formación</button>
+            <button data-tab="save" class="menu-tab-btn kl-btn px-3 py-1.5 text-base sm:text-lg">💾 Guardar</button>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-amber-300 text-lg">🪙 <span id="menu-gold">0</span> G</span>
+            <button id="btn-close-menu" class="kl-btn px-3 py-1 text-base sm:text-lg text-red-200 border-red-400/70">✕ Cerrar</button>
+          </div>
+        </div>
+
+        <div id="menu-hero-selector" class="px-3 py-2 bg-slate-900/40 border-b border-slate-700 grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        <div id="menu-tab-content" class="p-3 sm:p-4 overflow-y-auto flex-1"></div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 8. DIALOGUE MODAL                                                     -->
+    <!-- ===================================================================== -->
+    <div id="modal-dialog" class="hidden absolute inset-x-0 bottom-6 z-50 flex justify-center px-4 pointer-events-auto">
+      <div class="kl-box p-4 w-full max-w-2xl flex flex-col gap-2">
+        <div id="dialog-speaker" class="font-pixel text-xs text-amber-300">MENSAJE</div>
+        <div id="dialog-text" class="text-xl sm:text-2xl text-slate-100 leading-snug"></div>
+        <div class="flex justify-end mt-1">
+          <button id="btn-dialog-next" class="kl-btn px-4 py-1 text-base sm:text-lg text-amber-300">Continuar ▶</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * KINGDOM LOST — COMPLETE SINGLE-FILE PIXEL RPG
+     * Visual references:
+     *  - FF6-inspired rich 16-bit towns & grass/stone/timber buildings
+     *  - Indigo/cyan torchlit stone dungeons & temples with runic floors
+     *  - Floating elemental/golem mini-bosses & bosses + Daedra final boss
+     *  - Tiny RPG chibi sprites with dark outlines & visible weapons/armor/shields
+     * ============================================================================
+     */
+
+    // ----------------------------------------------------------------------------
+    // 1. CLASSES, SKILLS, ITEMS (WEAPONS, SHIELDS, ARMORS, CONSUMABLES) & SHOPS
+    // ----------------------------------------------------------------------------
+    const CLASSES = {
+      guerrero: {
+        id: 'guerrero', name: 'Guerrero', role: 'Tanque / Espada y Escudo',
+        color: '#dc2626', trim: '#fbbf24', hair: '#94a3b8', hat: 'helmet',
+        weaponTypes: ['espada', 'hacha', 'lanza', 'arco'],
+        armorTypes: ['pesada', 'media', 'ligera'],
+        canShield: true,
+        baseStats: { maxHp: 140, maxMp: 25, atk: 17, def: 16, mag: 6, agi: 11 },
+        growth: { maxHp: 28, maxMp: 4, atk: 4, def: 4, mag: 1, agi: 2 },
+        defaultWeapon: 'espada_hierro', defaultShield: 'escudo_madera', defaultArmor: 'cota_malla',
+        startingSkills: ['golpe_escudo', 'tajo_giratorio', 'postura_ferrea']
+      },
+      barbaro: {
+        id: 'barbaro', name: 'Bárbaro', role: 'Daño Bruto / Furia',
+        color: '#ea580c', trim: '#fde047', hair: '#78350f', hat: 'band',
+        weaponTypes: ['hacha', 'mandoble', 'maza'],
+        armorTypes: ['ligera', 'piel'],
+        canShield: false,
+        baseStats: { maxHp: 155, maxMp: 20, atk: 20, def: 12, mag: 4, agi: 12 },
+        growth: { maxHp: 32, maxMp: 3, atk: 5, def: 2, mag: 1, agi: 2 },
+        defaultWeapon: 'hacha_batalla', defaultShield: null, defaultArmor: 'pieles_lobo',
+        startingSkills: ['furia_desatada', 'golpe_temerario', 'grito_intimidante']
+      },
+      picaro: {
+        id: 'picaro', name: 'Pícaro', role: 'Velocidad / Críticos',
+        color: '#9333ea', trim: '#e9d5ff', hair: '#334155', hat: 'hood',
+        weaponTypes: ['daga', 'espada_corta', 'ballesta'],
+        armorTypes: ['ligera'],
+        canShield: false,
+        baseStats: { maxHp: 108, maxMp: 35, atk: 16, def: 11, mag: 8, agi: 19 },
+        growth: { maxHp: 19, maxMp: 6, atk: 3, def: 2, mag: 2, agi: 5 },
+        defaultWeapon: 'daga_acero', defaultShield: null, defaultArmor: 'jubon_cuero',
+        startingSkills: ['ataque_furtivo', 'hoja_envenenada', 'bomba_humo']
+      },
+      explorador: {
+        id: 'explorador', name: 'Explorador', role: 'Arco y Rastreo',
+        color: '#16a34a', trim: '#fde047', hair: '#713f12', hat: 'hood',
+        weaponTypes: ['arco', 'espada_corta', 'lanza'],
+        armorTypes: ['media', 'ligera'],
+        canShield: false,
+        baseStats: { maxHp: 118, maxMp: 40, atk: 16, def: 13, mag: 10, agi: 16 },
+        growth: { maxHp: 22, maxMp: 7, atk: 4, def: 2, mag: 2, agi: 4 },
+        defaultWeapon: 'arco_caza', defaultShield: null, defaultArmor: 'cuero_reforzado',
+        startingSkills: ['lluvia_flechas', 'marca_cazador', 'trampa_raices']
+      },
+      mago: {
+        id: 'mago', name: 'Mago', role: 'Magia Elemental',
+        color: '#2563eb', trim: '#93c5fd', hair: '#e2e8f0', hat: 'wizard',
+        weaponTypes: ['varita', 'baston', 'daga'],
+        armorTypes: ['tunica'],
+        canShield: false,
+        baseStats: { maxHp: 90, maxMp: 80, atk: 7, def: 9, mag: 21, agi: 12 },
+        growth: { maxHp: 15, maxMp: 15, atk: 1, def: 2, mag: 5, agi: 2 },
+        defaultWeapon: 'varita_aprendiz', defaultShield: null, defaultArmor: 'tunica_azul',
+        startingSkills: ['piro_plus', 'hielo_plus', 'electro_plus', 'barrera_arcana']
+      },
+      clerigo: {
+        id: 'clerigo', name: 'Clérigo', role: 'Sanación y Luz',
+        color: '#eab308', trim: '#fef9c3', hair: '#d97706', hat: 'mitre',
+        weaponTypes: ['maza', 'baston'],
+        armorTypes: ['media', 'pesada', 'ligera'],
+        canShield: true,
+        baseStats: { maxHp: 122, maxMp: 70, atk: 12, def: 15, mag: 18, agi: 11 },
+        growth: { maxHp: 22, maxMp: 13, atk: 2, def: 3, mag: 4, agi: 2 },
+        defaultWeapon: 'maza_clerigo', defaultShield: 'escudo_madera', defaultArmor: 'cota_malla',
+        startingSkills: ['curar_plus', 'luz_sagrada', 'bendicion', 'revivir']
+      },
+      bardo: {
+        id: 'bardo', name: 'Bardo', role: 'Buffs y Melodías',
+        color: '#db2777', trim: '#fbcfe8', hair: '#f59e0b', hat: 'cap',
+        weaponTypes: ['laud', 'espada_corta', 'daga'],
+        armorTypes: ['ligera'],
+        canShield: false,
+        baseStats: { maxHp: 105, maxMp: 58, atk: 12, def: 11, mag: 16, agi: 16 },
+        growth: { maxHp: 19, maxMp: 10, atk: 2, def: 2, mag: 3, agi: 4 },
+        defaultWeapon: 'laud_roble', defaultShield: null, defaultArmor: 'jubon_cuero',
+        startingSkills: ['balada_valor', 'melodia_descanso', 'disonancia']
+      },
+      brujo: {
+        id: 'brujo', name: 'Brujo', role: 'Sombras y Drenaje',
+        color: '#4f46e5', trim: '#c7d2fe', hair: '#1e1b4b', hat: 'wizard',
+        weaponTypes: ['varita', 'guadana', 'daga'],
+        armorTypes: ['ligera', 'tunica'],
+        canShield: false,
+        baseStats: { maxHp: 102, maxMp: 65, atk: 11, def: 11, mag: 19, agi: 13 },
+        growth: { maxHp: 18, maxMp: 12, atk: 2, def: 2, mag: 5, agi: 2 },
+        defaultWeapon: 'varita_sombria', defaultShield: null, defaultArmor: 'tunica_oscura',
+        startingSkills: ['descarga_sobrenatural', 'maldicion_agonia', 'pacto_oscuro']
+      },
+      druida: {
+        id: 'druida', name: 'Druida', role: 'Naturaleza y Fieras',
+        color: '#059669', trim: '#a7f3d0', hair: '#78350f', hat: 'hood',
+        weaponTypes: ['baston', 'espada_corta', 'lanza'],
+        armorTypes: ['ligera', 'piel'],
+        canShield: false,
+        baseStats: { maxHp: 120, maxMp: 65, atk: 13, def: 13, mag: 17, agi: 12 },
+        growth: { maxHp: 22, maxMp: 11, atk: 3, def: 3, mag: 4, agi: 2 },
+        defaultWeapon: 'baston_silvestre', defaultShield: null, defaultArmor: 'pieles_lobo',
+        startingSkills: ['tormenta_natural', 'regeneracion', 'forma_oso']
+      },
+      hechicero: {
+        id: 'hechicero', name: 'Hechicero', role: 'Explosión Arcana',
+        color: '#e11d48', trim: '#fecdd3', hair: '#f8fafc', hat: 'wizard',
+        weaponTypes: ['varita', 'baston', 'daga'],
+        armorTypes: ['tunica'],
+        canShield: false,
+        baseStats: { maxHp: 94, maxMp: 75, atk: 8, def: 9, mag: 22, agi: 14 },
+        growth: { maxHp: 16, maxMp: 14, atk: 1, def: 2, mag: 6, agi: 3 },
+        defaultWeapon: 'varita_aprendiz', defaultShield: null, defaultArmor: 'tunica_carmesi',
+        startingSkills: ['orbe_caotico', 'hechizo_duplicado', 'explosion_mana']
+      }
+    };
+
+    const SKILLS = {
+      golpe_escudo: { id: 'golpe_escudo', name: 'Golpe de Escudo', mp: 6, target: 'enemy', power: 1.25, stat: 'atk', desc: 'Golpea y reduce el ATQ enemigo.', effect: 'debuff_atk', classReq: 'guerrero' },
+      tajo_giratorio: { id: 'tajo_giratorio', name: 'Tajo Giratorio', mp: 10, target: 'all_enemies', power: 0.95, stat: 'atk', desc: 'Corta a todos los enemigos.', classReq: 'guerrero' },
+      postura_ferrea: { id: 'postura_ferrea', name: 'Postura Férrea', mp: 7, target: 'self', power: 0, stat: 'def', desc: 'Aumenta DEF 3 turnos.', effect: 'buff_def', classReq: 'guerrero' },
+      rompearmadura: { id: 'rompearmadura', name: 'Rompearmadura', mp: 14, target: 'enemy', power: 1.65, stat: 'atk', desc: 'Daño pesado y baja DEF enemiga.', effect: 'debuff_def', classReq: 'guerrero', price: 180 },
+
+      furia_desatada: { id: 'furia_desatada', name: 'Furia Desatada', mp: 6, target: 'self', power: 0, stat: 'atk', desc: 'Sube ATQ 3 turnos.', effect: 'buff_atk', classReq: 'barbaro' },
+      golpe_temerario: { id: 'golpe_temerario', name: 'Golpe Temerario', mp: 8, target: 'enemy', power: 1.85, stat: 'atk', desc: 'Golpe brutal de alto daño.', classReq: 'barbaro' },
+      grito_intimidante: { id: 'grito_intimidante', name: 'Grito Intimidante', mp: 8, target: 'all_enemies', power: 0.3, stat: 'atk', desc: 'Reduce ATQ de todos los enemigos.', effect: 'debuff_atk', classReq: 'barbaro' },
+      torbellino_salvaje: { id: 'torbellino_salvaje', name: 'Torbellino Salvaje', mp: 15, target: 'all_enemies', power: 1.25, stat: 'atk', desc: 'Golpea a todos con furia.', classReq: 'barbaro', price: 190 },
+
+      ataque_furtivo: { id: 'ataque_furtivo', name: 'Ataque Furtivo', mp: 8, target: 'enemy', power: 1.75, stat: 'agi', desc: 'Golpe crítico veloz.', classReq: 'picaro' },
+      hoja_envenenada: { id: 'hoja_envenenada', name: 'Hoja Envenenada', mp: 7, target: 'enemy', power: 1.15, stat: 'atk', desc: 'Hiere e inflige Veneno.', effect: 'poison', classReq: 'picaro' },
+      bomba_humo: { id: 'bomba_humo', name: 'Bomba de Humo', mp: 10, target: 'all_allies', power: 0, stat: 'agi', desc: 'Sube DEF del grupo 2 turnos.', effect: 'buff_def', classReq: 'picaro' },
+      danza_dagas: { id: 'danza_dagas', name: 'Danza de Dagas', mp: 15, target: 'all_enemies', power: 1.15, stat: 'agi', desc: 'Lanza dagas a todos.', classReq: 'picaro', price: 185 },
+
+      lluvia_flechas: { id: 'lluvia_flechas', name: 'Lluvia de Flechas', mp: 10, target: 'all_enemies', power: 1.0, stat: 'atk', desc: 'Ráfaga a todos los enemigos.', classReq: 'explorador' },
+      marca_cazador: { id: 'marca_cazador', name: 'Marca del Cazador', mp: 6, target: 'enemy', power: 0.8, stat: 'atk', desc: 'Reduce DEF enemiga.', effect: 'debuff_def', classReq: 'explorador' },
+      trampa_raices: { id: 'trampa_raices', name: 'Trampa de Raíces', mp: 8, target: 'enemy', power: 1.1, stat: 'mag', desc: 'Reduce ATQ enemigo.', effect: 'debuff_atk', classReq: 'explorador' },
+      tiro_certero: { id: 'tiro_certero', name: 'Tiro Certero', mp: 14, target: 'enemy', power: 1.9, stat: 'atk', desc: 'Disparo de precisión mortal.', classReq: 'explorador', price: 180 },
+
+      piro_plus: { id: 'piro_plus', name: 'Piro+', mp: 9, target: 'enemy', power: 1.65, stat: 'mag', desc: 'Fuego concentrado en un blanco.', classReq: 'mago' },
+      hielo_plus: { id: 'hielo_plus', name: 'Hielo+', mp: 11, target: 'all_enemies', power: 1.1, stat: 'mag', desc: 'Ventisca sobre todos.', classReq: 'mago' },
+      electro_plus: { id: 'electro_plus', name: 'Electro+', mp: 10, target: 'enemy', power: 1.75, stat: 'mag', desc: 'Rayo de alta potencia.', classReq: 'mago' },
+      barrera_arcana: { id: 'barrera_arcana', name: 'Barrera Arcana', mp: 9, target: 'ally', power: 0, stat: 'mag', desc: 'Sube DEF de un aliado.', effect: 'buff_def', classReq: 'mago' },
+      meteoro: { id: 'meteoro', name: 'Meteoro', mp: 22, target: 'all_enemies', power: 1.7, stat: 'mag', desc: 'Lluvia de meteoros a todos.', classReq: 'mago', price: 240 },
+
+      curar_plus: { id: 'curar_plus', name: 'Curar+', mp: 8, target: 'ally', power: 2.2, stat: 'mag', heal: true, desc: 'Restaura muchos PV a un aliado.', classReq: 'clerigo' },
+      luz_sagrada: { id: 'luz_sagrada', name: 'Luz Sagrada', mp: 12, target: 'all_enemies', power: 1.15, stat: 'mag', desc: 'Luz divina contra todos.', classReq: 'clerigo' },
+      bendicion: { id: 'bendicion', name: 'Bendición', mp: 12, target: 'all_allies', power: 0, stat: 'mag', desc: 'Sube ATQ y DEF del grupo.', effect: 'buff_all', classReq: 'clerigo' },
+      revivir: { id: 'revivir', name: 'Revivir', mp: 16, target: 'ally', power: 1.5, stat: 'mag', revive: true, desc: 'Revive a un aliado con 50% PV.', classReq: 'clerigo' },
+      aura_vida: { id: 'aura_vida', name: 'Aura de Vida', mp: 18, target: 'all_allies', power: 1.6, stat: 'mag', heal: true, desc: 'Cura a todo el grupo.', classReq: 'clerigo', price: 220 },
+
+      balada_valor: { id: 'balada_valor', name: 'Balada de Valor', mp: 10, target: 'all_allies', power: 0, stat: 'mag', desc: 'Sube ATQ del grupo.', effect: 'buff_atk', classReq: 'bardo' },
+      melodia_descanso: { id: 'melodia_descanso', name: 'Melodía de Descanso', mp: 12, target: 'all_allies', power: 1.1, stat: 'mag', heal: true, desc: 'Sana PV a todo el grupo.', classReq: 'bardo' },
+      disonancia: { id: 'disonancia', name: 'Disonancia', mp: 8, target: 'enemy', power: 1.35, stat: 'mag', desc: 'Baja DEF enemiga.', effect: 'debuff_def', classReq: 'bardo' },
+      canto_heroico: { id: 'canto_heroico', name: 'Canto Heroico', mp: 16, target: 'all_allies', power: 0, stat: 'mag', desc: 'Sube ATQ y DEF del grupo.', effect: 'buff_all', classReq: 'bardo', price: 200 },
+
+      descarga_sobrenatural: { id: 'descarga_sobrenatural', name: 'Descarga Oscura', mp: 6, target: 'enemy', power: 1.55, stat: 'mag', desc: 'Rayo sombrío de bajo coste.', classReq: 'brujo' },
+      maldicion_agonia: { id: 'maldicion_agonia', name: 'Maldición', mp: 10, target: 'enemy', power: 1.2, stat: 'mag', desc: 'Inflige Veneno.', effect: 'poison', classReq: 'brujo' },
+      pacto_oscuro: { id: 'pacto_oscuro', name: 'Pacto Oscuro', mp: 0, target: 'self', power: 0, stat: 'mag', desc: 'Cambia 20% PV por 45% PM.', effect: 'dark_pact', classReq: 'brujo' },
+      drenar_alma: { id: 'drenar_alma', name: 'Drenar Alma', mp: 15, target: 'enemy', power: 1.6, stat: 'mag', drain: true, desc: 'Daña y absorbe PV.', classReq: 'brujo', price: 210 },
+
+      tormenta_natural: { id: 'tormenta_natural', name: 'Tormenta Natural', mp: 11, target: 'all_enemies', power: 1.1, stat: 'mag', desc: 'Fuerza natural a todos.', classReq: 'druida' },
+      regeneracion: { id: 'regeneracion', name: 'Regeneración', mp: 9, target: 'ally', power: 1.8, stat: 'mag', heal: true, desc: 'Sana PV y sube DEF.', effect: 'buff_def', classReq: 'druida' },
+      forma_oso: { id: 'forma_oso', name: 'Forma de Oso', mp: 10, target: 'self', power: 0, stat: 'atk', desc: 'Sube ATQ y DEF propios.', effect: 'buff_all', classReq: 'druida' },
+      ira_bosque: { id: 'ira_bosque', name: 'Ira del Bosque', mp: 17, target: 'all_enemies', power: 1.45, stat: 'mag', desc: 'Golpe natural masivo.', classReq: 'druida', price: 210 },
+
+      orbe_caotico: { id: 'orbe_caotico', name: 'Orbe Caótico', mp: 9, target: 'enemy', power: 1.75, stat: 'mag', desc: 'Proyectil mágico inestable.', classReq: 'hechicero' },
+      hechizo_duplicado: { id: 'hechizo_duplicado', name: 'Hechizo Doble', mp: 14, target: 'enemy', power: 2.15, stat: 'mag', desc: 'Doble descarga arcana.', classReq: 'hechicero' },
+      explosion_mana: { id: 'explosion_mana', name: 'Explosión Maná', mp: 16, target: 'all_enemies', power: 1.35, stat: 'mag', desc: 'Onda arcana a todos.', classReq: 'hechicero' },
+      sobrecarga_arcana: { id: 'sobrecarga_arcana', name: 'Sobrecarga', mp: 22, target: 'enemy', power: 2.6, stat: 'mag', desc: 'Rayo arcano devastador.', classReq: 'hechicero', price: 230 }
+    };
+
+    const ITEMS = {
+      espada_hierro: { id: 'espada_hierro', name: 'Espada de Hierro', slot: 'weapon', subType: 'espada', twoHanded: false, atk: 5, mag: 0, def: 0, price: 60, desc: 'Espada de 1 mano.' },
+      espada_acero: { id: 'espada_acero', name: 'Espada de Acero', slot: 'weapon', subType: 'espada', twoHanded: false, atk: 12, mag: 0, def: 1, price: 160, desc: 'Acero templado.' },
+      espada_solar: { id: 'espada_solar', name: 'Hoja Solar', slot: 'weapon', subType: 'espada', twoHanded: false, atk: 20, mag: 5, def: 2, price: 360, desc: 'Hoja sagrada radiante.' },
+
+      hacha_batalla: { id: 'hacha_batalla', name: 'Hacha de Batalla', slot: 'weapon', subType: 'hacha', twoHanded: false, atk: 7, mag: 0, def: 0, price: 75, desc: 'Hacha de 1 mano.' },
+      gran_hacha: { id: 'gran_hacha', name: 'Gran Hacha Nórdica', slot: 'weapon', subType: 'hacha', twoHanded: true, atk: 17, mag: 0, def: 0, price: 220, desc: 'Hacha a 2 manos.' },
+      mandoble_rey: { id: 'mandoble_rey', name: 'Mandoble del Alba', slot: 'weapon', subType: 'mandoble', twoHanded: true, atk: 24, mag: 0, def: 2, price: 400, desc: 'Espadón a 2 manos.' },
+
+      daga_acero: { id: 'daga_acero', name: 'Daga de Acero', slot: 'weapon', subType: 'daga', twoHanded: false, atk: 5, mag: 1, def: 0, agi: 3, price: 55, desc: 'Rápida y precisa.' },
+      daga_sombra: { id: 'daga_sombra', name: 'Colmillo Sombrío', slot: 'weapon', subType: 'daga', twoHanded: false, atk: 13, mag: 4, def: 0, agi: 6, price: 210, desc: 'Daga de las sombras.' },
+
+      arco_caza: { id: 'arco_caza', name: 'Arco de Caza', slot: 'weapon', subType: 'arco', twoHanded: true, atk: 6, mag: 0, def: 0, agi: 2, price: 65, desc: 'Arco ligero (2 manos).' },
+      arco_elfico: { id: 'arco_elfico', name: 'Arco Élfico', slot: 'weapon', subType: 'arco', twoHanded: true, atk: 16, mag: 3, def: 0, agi: 5, price: 250, desc: 'Arco de gran alcance.' },
+
+      lanza_hierro: { id: 'lanza_hierro', name: 'Lanza de Guardia', slot: 'weapon', subType: 'lanza', twoHanded: false, atk: 9, mag: 0, def: 1, price: 110, desc: 'Lanza equilibrada.' },
+      maza_clerigo: { id: 'maza_clerigo', name: 'Maza Consagrada', slot: 'weapon', subType: 'maza', twoHanded: false, atk: 6, mag: 4, def: 0, price: 65, desc: 'Maza bendecida.' },
+      martillo_guerra: { id: 'martillo_guerra', name: 'Martillo Rúnico', slot: 'weapon', subType: 'maza', twoHanded: false, atk: 14, mag: 8, def: 1, price: 260, desc: 'Martillo con runas.' },
+
+      varita_aprendiz: { id: 'varita_aprendiz', name: 'Varita de Aprendiz', slot: 'weapon', subType: 'varita', twoHanded: false, atk: 2, mag: 6, def: 0, price: 60, desc: 'Varita elemental.' },
+      varita_sombria: { id: 'varita_sombria', name: 'Varita del Vacío', slot: 'weapon', subType: 'varita', twoHanded: false, atk: 3, mag: 10, def: 0, price: 145, desc: 'Potencia hechizos oscuros.' },
+      baston_silvestre: { id: 'baston_silvestre', name: 'Bastón Silvestre', slot: 'weapon', subType: 'baston', twoHanded: true, atk: 4, mag: 8, def: 2, price: 90, desc: 'Bastón de madera (2 manos).' },
+      baston_archimago: { id: 'baston_archimago', name: 'Bastón de Archimago', slot: 'weapon', subType: 'baston', twoHanded: true, atk: 5, mag: 19, def: 3, price: 370, desc: 'Bastón arcano mayor.' },
+
+      laud_roble: { id: 'laud_roble', name: 'Laúd de Roble', slot: 'weapon', subType: 'laud', twoHanded: true, atk: 4, mag: 7, def: 0, agi: 3, price: 75, desc: 'Instrumento de bardo.' },
+      arpa_celestial: { id: 'arpa_celestial', name: 'Arpa Celestial', slot: 'weapon', subType: 'laud', twoHanded: true, atk: 6, mag: 16, def: 2, agi: 5, price: 290, desc: 'Arpa de armonía pura.' },
+      guadana_segador: { id: 'guadana_segador', name: 'Guadaña Espectral', slot: 'weapon', subType: 'guadana', twoHanded: true, atk: 12, mag: 16, def: 0, price: 300, desc: 'Guadaña de brujo.' },
+
+      escudo_madera: { id: 'escudo_madera', name: 'Escudo de Madera', slot: 'shield', subType: 'escudo', atk: 0, mag: 0, def: 4, price: 50, desc: 'Escudo básico.' },
+      escudo_hierro: { id: 'escudo_hierro', name: 'Escudo de Acero', slot: 'shield', subType: 'escudo', atk: 0, mag: 0, def: 9, price: 155, desc: 'Escudo metálico.' },
+      escudo_torre: { id: 'escudo_torre', name: 'Escudo Torre Real', slot: 'shield', subType: 'escudo', atk: 0, mag: 2, def: 14, price: 320, desc: 'Escudo de gran defensa.' },
+
+      tunica_azul: { id: 'tunica_azul', name: 'Túnica de Erudito', slot: 'armor', subType: 'tunica', atk: 0, mag: 4, def: 3, price: 55, desc: 'Túnica mágica.' },
+      tunica_oscura: { id: 'tunica_oscura', name: 'Manto del Ocultista', slot: 'armor', subType: 'tunica', atk: 0, mag: 7, def: 4, price: 115, desc: 'Manto sombrío.' },
+      tunica_carmesi: { id: 'tunica_carmesi', name: 'Túnica Carmesí', slot: 'armor', subType: 'tunica', atk: 0, mag: 12, def: 7, price: 270, desc: 'Túnica arcana superior.' },
+
+      jubon_cuero: { id: 'jubon_cuero', name: 'Jubón de Cuero', slot: 'armor', subType: 'ligera', atk: 0, mag: 0, def: 5, agi: 2, price: 60, desc: 'Armadura ligera.' },
+      pieles_lobo: { id: 'pieles_lobo', name: 'Pieles de Lobo', slot: 'armor', subType: 'piel', atk: 2, mag: 1, def: 6, price: 70, desc: 'Pieles resistentes.' },
+      capa_sombras: { id: 'capa_sombras', name: 'Armadura Sombría', slot: 'armor', subType: 'ligera', atk: 2, mag: 2, def: 11, agi: 5, price: 245, desc: 'Armadura ágil.' },
+
+      cuero_reforzado: { id: 'cuero_reforzado', name: 'Cuero Reforzado', slot: 'armor', subType: 'media', atk: 0, mag: 0, def: 8, agi: 1, price: 115, desc: 'Armadura media.' },
+      cota_malla: { id: 'cota_malla', name: 'Cota de Malla', slot: 'armor', subType: 'media', atk: 0, mag: 0, def: 11, price: 145, desc: 'Anillas de acero.' },
+      coraza_placas: { id: 'coraza_placas', name: 'Coraza de Placas', slot: 'armor', subType: 'pesada', atk: 0, mag: 0, def: 17, price: 300, desc: 'Placas pesadas.' },
+      armadura_dragon: { id: 'armadura_dragon', name: 'Escama de Dragón', slot: 'armor', subType: 'pesada', atk: 3, mag: 3, def: 23, price: 500, desc: 'Armadura legendaria.' },
+
+      pocion: { id: 'pocion', name: 'Poción Curativa', slot: 'consumable', price: 30, desc: 'Restaura 65 PV.' },
+      pocion_mayor: { id: 'pocion_mayor', name: 'Poción Mayor', slot: 'consumable', price: 85, desc: 'Restaura 165 PV.' },
+      eter: { id: 'eter', name: 'Éter Azul', slot: 'consumable', price: 50, desc: 'Restaura 35 PM.' },
+      antidoto: { id: 'antidoto', name: 'Antídoto Herbal', slot: 'consumable', price: 25, desc: 'Cura Veneno.' },
+      pluma_fenix: { id: 'pluma_fenix', name: 'Pluma de Fénix', slot: 'consumable', price: 120, desc: 'Revive con 50% PV.' }
+    };
+
+    const SHOPS = {
+      weapons: {
+        id: 'weapons', title: 'ARMERÍA Y HERRERÍA', subtitle: 'Armas, arcos, varitas y escudos', icon: '⚒️', type: 'items',
+        stock: ['espada_hierro', 'espada_acero', 'espada_solar', 'hacha_batalla', 'gran_hacha', 'mandoble_rey', 'daga_acero', 'daga_sombra', 'arco_caza', 'arco_elfico', 'lanza_hierro', 'maza_clerigo', 'martillo_guerra', 'varita_aprendiz', 'varita_sombria', 'baston_silvestre', 'baston_archimago', 'laud_roble', 'arpa_celestial', 'guadana_segador', 'escudo_madera', 'escudo_hierro', 'escudo_torre']
+      },
+      armors: {
+        id: 'armors', title: 'SASTRERÍA Y ARMADURAS', subtitle: 'Túnicas, pieles, mallas y corazas', icon: '🛡️', type: 'items',
+        stock: ['tunica_azul', 'tunica_oscura', 'tunica_carmesi', 'jubon_cuero', 'pieles_lobo', 'capa_sombras', 'cuero_reforzado', 'cota_malla', 'coraza_placas', 'armadura_dragon']
+      },
+      skills: {
+        id: 'skills', title: 'GREMIO DE HABILIDADES', subtitle: 'Nuevas técnicas para cada clase', icon: '📜', type: 'skills',
+        stock: ['rompearmadura', 'torbellino_salvaje', 'danza_dagas', 'tiro_certero', 'meteoro', 'aura_vida', 'canto_heroico', 'drenar_alma', 'ira_bosque', 'sobrecarga_arcana']
+      },
+      inn: {
+        id: 'inn', title: 'POSADA Y PROVISIONES', subtitle: 'Descansa, guarda y compra objetos', icon: '🏨', type: 'inn',
+        stock: ['pocion', 'pocion_mayor', 'eter', 'antidoto', 'pluma_fenix']
+      }
+    };
+
+    // ----------------------------------------------------------------------------
+    // 2. ENEMIES, MINI-BOSSES, 5 CRYSTAL TEMPLE BOSSES & DAEDRA FINAL BOSS
+    // ----------------------------------------------------------------------------
+    const ENEMY_TYPES = {
+      slime: { id: 'slime', name: 'Limo Esmeralda', hp: 52, atk: 12, def: 6, mag: 6, agi: 9, exp: 20, gold: 25, color: '#22c55e', shape: 'slime' },
+      goblin: { id: 'goblin', name: 'Trasgo Saqueador', hp: 66, atk: 16, def: 8, mag: 6, agi: 14, exp: 28, gold: 35, color: '#84cc16', shape: 'goblin' },
+      wolf: { id: 'wolf', name: 'Lobo Sombrío', hp: 74, atk: 19, def: 9, mag: 7, agi: 17, exp: 34, gold: 40, color: '#64748b', shape: 'wolf' },
+      skeleton: { id: 'skeleton', name: 'Esqueleto Guardián', hp: 98, atk: 22, def: 13, mag: 9, agi: 12, exp: 50, gold: 55, color: '#e2e8f0', shape: 'skeleton' },
+      cultist: { id: 'cultist', name: 'Acólito de Daedra', hp: 92, atk: 15, def: 10, mag: 23, agi: 14, exp: 55, gold: 65, color: '#8b5cf6', shape: 'cultist' },
+
+      // Mini-Bosses (inspired by floating elemental/golem reference)
+      miniboss_tierra: { id: 'miniboss_tierra', name: 'Coloso de Basalto', hp: 150, atk: 24, def: 16, mag: 12, agi: 9, exp: 85, gold: 100, color: '#5c2d1e', shape: 'golem_earth', isMiniBoss: true },
+      miniboss_arena: { id: 'miniboss_arena', name: 'Autómata de Duna', hp: 165, atk: 26, def: 15, mag: 16, agi: 12, exp: 95, gold: 115, color: '#e7c496', shape: 'golem_sand', isMiniBoss: true },
+      miniboss_fuego: { id: 'miniboss_fuego', name: 'Forjador Ígneo', hp: 180, atk: 29, def: 16, mag: 22, agi: 14, exp: 110, gold: 130, color: '#f97316', shape: 'elem_fire', isMiniBoss: true },
+      miniboss_hielo: { id: 'miniboss_hielo', name: 'Centinela Glacial', hp: 190, atk: 28, def: 19, mag: 24, agi: 13, exp: 120, gold: 140, color: '#38bdf8', shape: 'elem_ice', isMiniBoss: true },
+      miniboss_sombra: { id: 'miniboss_sombra', name: 'Espectro del Abismo', hp: 205, atk: 31, def: 18, mag: 27, agi: 16, exp: 135, gold: 160, color: '#6366f1', shape: 'golem_earth', isMiniBoss: true },
+
+      // 5 Temple Bosses (each awards 1 Crystal!)
+      boss_tierra: { id: 'boss_tierra', name: 'Titán de la Raíz', hp: 230, atk: 32, def: 21, mag: 18, agi: 11, exp: 160, gold: 190, color: '#5c2d1e', shape: 'golem_earth', isBoss: true, crystalId: 'tierra' },
+      boss_fuego: { id: 'boss_fuego', name: 'Señor de las Brasas', hp: 250, atk: 35, def: 20, mag: 28, agi: 15, exp: 180, gold: 220, color: '#f97316', shape: 'elem_fire', isBoss: true, crystalId: 'fuego' },
+      boss_hielo: { id: 'boss_hielo', name: 'Rey de Escarcha', hp: 265, atk: 36, def: 23, mag: 30, agi: 14, exp: 200, gold: 240, color: '#38bdf8', shape: 'elem_ice', isBoss: true, crystalId: 'hielo' },
+      boss_arena: { id: 'boss_arena', name: 'Faraón de Ceniza', hp: 280, atk: 38, def: 22, mag: 32, agi: 16, exp: 220, gold: 260, color: '#e7c496', shape: 'golem_sand', isBoss: true, crystalId: 'luz' },
+      boss_viento: { id: 'boss_viento', name: 'Vanguardia de Tormenta', hp: 300, atk: 40, def: 24, mag: 34, agi: 19, exp: 250, gold: 300, color: '#0ea5e9', shape: 'elem_ice', isBoss: true, crystalId: 'viento' },
+
+      // Final Boss: Daedra
+      daedra_final: { id: 'daedra_final', name: 'DAEDRA, CABALLERO OSCURO', hp: 460, atk: 48, def: 28, mag: 42, agi: 18, exp: 500, gold: 999, color: '#311042', shape: 'daedra', isBoss: true, isFinalBoss: true }
+    };
+
+    const CRYSTALS_INFO = [
+      { id: 'tierra', name: 'Cristal de Tierra', color: '#22c55e', templeName: 'Templo de la Raíz' },
+      { id: 'fuego', name: 'Cristal de Fuego', color: '#f97316', templeName: 'Templo de las Brasas' },
+      { id: 'hielo', name: 'Cristal de Hielo', color: '#38bdf8', templeName: 'Templo de Escarcha' },
+      { id: 'luz', name: 'Cristal Solar', color: '#facc15', templeName: 'Templo de las Dunas' },
+      { id: 'viento', name: 'Cristal del Ciclón', color: '#a855f7', templeName: 'Templo de la Tormenta' }
+    ];
+
+    const PROLOGUE_PAGES = [
+      'Durante siglos, cinco Cristales elementales mantuvieron el equilibrio de KINGDOM LOST. Pero el Caballero Oscuro DAEDRA alzó su legión desde las sombras y corrompió las tierras del reino.',
+      'Los monstruos deambulan por caminos, mini-mazmorras y cinco antiguos Templos. En cada Templo aguarda un Mini-Jefe y un Guardián que custodia uno de los cinco Cristales.',
+      'Solo reuniendo los 5 Cristales se abrirá el sello hacia la CIUDADELA DE DAEDRA al norte. ¡Forja tu equipo, visita las tiendas y devuelve la luz al reino!'
+    ];
+
+    const DEFAULT_NAMES = ['Aiden', 'Lyra', 'Kael', 'Seraphina', 'Thorin', 'Vesper', 'Rowan', 'Isolde'];
+
+    // ----------------------------------------------------------------------------
+    // 3. MAPS: WORLD MAP + FF6-STYLE TOWN + BLUE STONE DUNGEON & 5 TEMPLES + CITADEL
+    // ----------------------------------------------------------------------------
+    // Tile types:
+    // 0: Deep Water (blocked)
+    // 1: Lush Grass (walkable)
+    // 2: Dirt Path / Road (walkable)
+    // 3: Forest Trees (blocked in local zones, walkable in overworld)
+    // 4: Mountain / Crag (blocked)
+    // 5: Town Cobblestone / Plaza (walkable)
+    // 6: Building Roof / Wall (blocked)
+    // 7: Wooden Bridge (walkable)
+    // 8: Dungeon / Temple Indigo Stone Floor (walkable)
+    // 9: Dungeon / Temple Stone Wall (blocked)
+    // 10: Runic Floor Circle (walkable, glowing)
+    // 11: Wall Torch (blocked decorative)
+    // 12: Volcanic / Dark Citadel Floor (walkable)
+
+    function makeGrid(w, h, fill) {
+      return Array.from({ length: h }, () => Array(w).fill(fill));
+    }
+
+    function addBorder(tiles, w, h, wallTile) {
+      for (let x = 0; x < w; x++) { tiles[0][x] = wallTile; tiles[h - 1][x] = wallTile; }
+      for (let y = 0; y < h; y++) { tiles[y][0] = wallTile; tiles[y][w - 1] = wallTile; }
+    }
+
+    function createOverworldMap() {
+      const W = 48, H = 36;
+      const tiles = makeGrid(W, H, 0);
+
+      for (let y = 3; y < H - 3; y++) {
+        for (let x = 4; x < W - 4; x++) {
+          const dx = (x - 24) / 20;
+          const dy = (y - 18) / 14;
+          const wave = Math.sin(x * 0.45) * 0.1 + Math.cos(y * 0.4) * 0.1;
+          if (dx * dx + dy * dy + wave < 0.98) tiles[y][x] = 1;
+        }
+      }
+
+      // River
+      for (let y = 4; y < H - 4; y++) {
+        tiles[y][23] = 0; tiles[y][24] = 0;
+      }
+      tiles[18][23] = 7; tiles[18][24] = 7;
+      tiles[19][23] = 7; tiles[19][24] = 7;
+
+      // Roads connecting Town, Mini-Dungeon, 5 Temples, and Northern Citadel
+      for (let x = 12; x <= 36; x++) tiles[18][x] = 2;
+      for (let y = 7; y <= 28; y++) tiles[y][16] = 2;
+      for (let y = 8; y <= 27; y++) tiles[y][33] = 2;
+      for (let y = 5; y <= 18; y++) tiles[y][24] = 2;
+
+      return {
+        id: 'overworld', name: 'MAPAMUNDI DE KINGDOM LOST',
+        subtitle: 'Vista Global • Entra a pueblos, mazmorras y los 5 Templos',
+        icon: '🌍', isOverworld: true, width: W, height: H, tiles,
+        randomEncounterRate: 0.04,
+        randomPool: ['slime', 'goblin', 'wolf'],
+        portals: [
+          { x: 16, y: 17, targetMap: 'eldoria', targetX: 16, targetY: 23, label: 'Pueblo Eldoria', color: '#fbbf24', symbol: '🏰' },
+          { x: 12, y: 25, targetMap: 'dungeon_crypt', targetX: 14, targetY: 22, label: 'Mazmorra: Cripta', color: '#38bdf8', symbol: '⛓️' },
+          { x: 33, y: 25, targetMap: 'dungeon_depths', targetX: 14, targetY: 22, label: 'Mazmorra: Abismo', color: '#38bdf8', symbol: '🕯️' },
+          { x: 10, y: 12, targetMap: 'temple_1', targetX: 14, targetY: 22, label: 'Templo Raíz (1/5)', color: '#22c55e', symbol: '💎' },
+          { x: 36, y: 12, targetMap: 'temple_2', targetX: 14, targetY: 22, label: 'Templo Brasas (2/5)', color: '#f97316', symbol: '💎' },
+          { x: 8, y: 20, targetMap: 'temple_3', targetX: 14, targetY: 22, label: 'Templo Escarcha (3/5)', color: '#38bdf8', symbol: '💎' },
+          { x: 38, y: 20, targetMap: 'temple_4', targetX: 14, targetY: 22, label: 'Templo Dunas (4/5)', color: '#facc15', symbol: '💎' },
+          { x: 18, y: 7, targetMap: 'temple_5', targetX: 14, targetY: 22, label: 'Templo Ciclón (5/5)', color: '#a855f7', symbol: '💎' },
+          { x: 24, y: 5, targetMap: 'citadel_daedra', targetX: 14, targetY: 22, label: 'Ciudadela Daedra', color: '#ef4444', symbol: '👑', requiresAllCrystals: true }
+        ],
+        npcs: [], chests: [], enemies: []
+      };
+    }
+
+    // FF6-style vibrant town with timber/stone buildings, shop emblems, barrels, bushes
+    function createEldoriaTown() {
+      const W = 32, H = 26;
+      const tiles = makeGrid(W, H, 1);
+      addBorder(tiles, W, H, 3);
+
+      // Cobblestone plaza & paths
+      for (let y = 9; y <= 18; y++) {
+        for (let x = 6; x <= 25; x++) tiles[y][x] = 5;
+      }
+      for (let y = 19; y < H; y++) { tiles[y][15] = 2; tiles[y][16] = 2; }
+
+      const drawHouse = (bx, by, bw, bh, doorX) => {
+        for (let y = by; y < by + bh; y++) {
+          for (let x = bx; x < bx + bw; x++) tiles[y][x] = 6;
+        }
+        tiles[by + bh - 1][doorX] = 5;
+      };
+
+      drawHouse(5, 4, 6, 4, 8);   // Armería
+      drawHouse(13, 4, 6, 4, 16); // Armaduras
+      drawHouse(21, 4, 6, 4, 24); // Gremio de Habilidades
+      drawHouse(6, 13, 6, 4, 9);  // Posada
+
+      return {
+        id: 'eldoria', name: 'PUEBLO DE ELDORIA',
+        subtitle: 'Estilo FF6 • Armería, Sastrería, Gremio y Posada',
+        icon: '🏰', isOverworld: false, width: W, height: H, tiles,
+        randomEncounterRate: 0,
+        portals: [
+          { x: 15, y: 25, targetMap: 'overworld', targetX: 16, targetY: 18, label: 'Mapamundi', color: '#38bdf8', symbol: '🌍' },
+          { x: 16, y: 25, targetMap: 'overworld', targetX: 16, targetY: 18, label: 'Mapamundi', color: '#38bdf8', symbol: '🌍' }
+        ],
+        npcs: [
+          { x: 8, y: 8, name: 'Herrero Balin', role: 'Armería', shopId: 'weapons', icon: '⚔️' },
+          { x: 16, y: 8, name: 'Sastre Elena', role: 'Armaduras', shopId: 'armors', icon: '🛡️' },
+          { x: 24, y: 8, name: 'Sabio Vaelen', role: 'Habilidades', shopId: 'skills', icon: '📜' },
+          { x: 9, y: 17, name: 'Posadera Mira', role: 'Posada', shopId: 'inn', icon: '🏨' },
+          {
+            x: 18, y: 14, name: 'Guardia Cedrik', role: 'Consejo', icon: '💬',
+            dialog: [
+              '¡Bienvenido a Eldoria! Los 5 Cristales reposan en los Templos del continente.',
+              'Explora las mini-mazmorras para ganar oro y nivel, equípate en las tiendas y vence a los Guardianes de cada Templo.'
+            ]
+          }
+        ],
+        chests: [
+          { id: 'c_eld_1', x: 27, y: 20, opened: false, gold: 120, item: 'pocion_mayor', label: 'Cofre del Patio' }
+        ],
+        enemies: []
+      };
+    }
+
+    // Blue-stone dungeon / temple builder with glowing cyan torches, runic floor, pillars, crates & barrels
+    function createDungeonOrTemple(config) {
+      const W = 28, H = 24;
+      const tiles = makeGrid(W, H, config.floorTile || 8);
+      addBorder(tiles, W, H, 9);
+
+      // Stone pillars & rooms
+      const pillars = [
+        [6, 5], [12, 5], [15, 5], [21, 5],
+        [6, 11], [21, 11],
+        [6, 16], [12, 16], [15, 16], [21, 16]
+      ];
+      for (const [px, py] of pillars) tiles[py][px] = 9;
+
+      // Runic floor circle in north chamber
+      tiles[7][13] = 10; tiles[7][14] = 10;
+      tiles[8][13] = 10; tiles[8][14] = 10;
+
+      // Glowing blue torches on top wall
+      tiles[1][4] = 11; tiles[1][10] = 11; tiles[1][17] = 11; tiles[1][23] = 11;
+
+      // South exit
+      tiles[23][13] = config.floorTile || 8;
+      tiles[23][14] = config.floorTile || 8;
+
+      return {
+        id: config.id,
+        name: config.name,
+        subtitle: config.subtitle,
+        icon: config.icon,
+        crystalId: config.crystalId || null,
+        isOverworld: false,
+        width: W,
+        height: H,
+        tiles,
+        randomEncounterRate: 0.055,
+        randomPool: config.randomPool,
+        portals: [
+          { x: 13, y: 23, targetMap: 'overworld', targetX: config.exitX, targetY: config.exitY, label: 'Salir', color: '#38bdf8', symbol: '🌍' },
+          { x: 14, y: 23, targetMap: 'overworld', targetX: config.exitX, targetY: config.exitY, label: 'Salir', color: '#38bdf8', symbol: '🌍' }
+        ],
+        npcs: [],
+        chests: config.chests || [],
+        enemies: config.enemies || []
+      };
+    }
+
+    function initWorldMaps() {
+      state.maps = {
+        overworld: createOverworldMap(),
+        eldoria: createEldoriaTown(),
+        dungeon_crypt: createDungeonOrTemple({
+          id: 'dungeon_crypt', name: 'CRIPTA ANTIGUA', subtitle: 'Mini-Mazmorra • Piedra Azul y Antorchas', icon: '⛓️',
+          exitX: 12, exitY: 26, randomPool: ['skeleton', 'goblin'],
+          chests: [{ id: 'c_d1', x: 3, y: 3, opened: false, gold: 140, item: 'espada_acero', label: 'Cofre de la Cripta' }],
+          enemies: [
+            { uid: 'd1_e1', x: 10, y: 13, homeX: 10, homeY: 13, pack: ['skeleton', 'goblin'], patrolAxis: 'x', patrolRange: 2, dir: 1, alert: false, defeated: false },
+            { uid: 'd1_e2', x: 18, y: 9, homeX: 18, homeY: 9, pack: ['cultist', 'skeleton'], patrolAxis: 'y', patrolRange: 2, dir: 1, alert: false, defeated: false }
+          ]
+        }),
+        dungeon_depths: createDungeonOrTemple({
+          id: 'dungeon_depths', name: 'ABISMO DE RUNAS', subtitle: 'Mini-Mazmorra • Enemigos y Cofres', icon: '🕯️',
+          exitX: 33, exitY: 26, randomPool: ['cultist', 'skeleton', 'wolf'],
+          chests: [{ id: 'c_d2', x: 24, y: 3, opened: false, gold: 180, item: 'escudo_hierro', label: 'Cofre Rúnico' }],
+          enemies: [
+            { uid: 'd2_e1', x: 14, y: 12, homeX: 14, homeY: 12, pack: ['cultist', 'wolf'], patrolAxis: 'x', patrolRange: 3, dir: -1, alert: false, defeated: false }
+          ]
+        }),
+        temple_1: createDungeonOrTemple({
+          id: 'temple_1', name: 'TEMPLO DE LA RAÍZ (1/5)', subtitle: 'Enemigos + Mini-Jefe + Jefe del Cristal', icon: '💎',
+          crystalId: 'tierra', exitX: 10, exitY: 13, randomPool: ['slime', 'skeleton', 'cultist'],
+          chests: [{ id: 'c_t1', x: 2, y: 19, opened: false, gold: 160, item: 'pocion_mayor', label: 'Cofre del Santuario' }],
+          enemies: [
+            { uid: 't1_m1', x: 9, y: 15, homeX: 9, homeY: 15, pack: ['skeleton', 'cultist'], patrolAxis: 'x', patrolRange: 2, dir: 1, alert: false, defeated: false },
+            { uid: 't1_mini', x: 18, y: 12, homeX: 18, homeY: 12, pack: ['miniboss_tierra'], patrolAxis: 'y', patrolRange: 1, dir: 1, alert: false, defeated: false },
+            { uid: 't1_boss', x: 14, y: 6, homeX: 14, homeY: 6, pack: ['boss_tierra'], patrolAxis: 'x', patrolRange: 1, dir: 1, alert: false, defeated: false }
+          ]
+        }),
+        temple_2: createDungeonOrTemple({
+          id: 'temple_2', name: 'TEMPLO DE LAS BRASAS (2/5)', subtitle: 'Enemigos + Mini-Jefe + Jefe del Cristal', icon: '💎',
+          crystalId: 'fuego', exitX: 36, exitY: 13, randomPool: ['cultist', 'skeleton'],
+          chests: [{ id: 'c_t2', x: 25, y: 19, opened: false, gold: 200, item: 'coraza_placas', label: 'Cofre Ígneo' }],
+          enemies: [
+            { uid: 't2_m1', x: 10, y: 14, homeX: 10, homeY: 14, pack: ['cultist', 'cultist'], patrolAxis: 'x', patrolRange: 2, dir: 1, alert: false, defeated: false },
+            { uid: 't2_mini', x: 19, y: 11, homeX: 19, homeY: 11, pack: ['miniboss_fuego'], patrolAxis: 'y', patrolRange: 1, dir: 1, alert: false, defeated: false },
+            { uid: 't2_boss', x: 14, y: 6, homeX: 14, homeY: 6, pack: ['boss_fuego'], patrolAxis: 'x', patrolRange: 1, dir: 1, alert: false, defeated: false }
+          ]
+        }),
+        temple_3: createDungeonOrTemple({
+          id: 'temple_3', name: 'TEMPLO DE ESCARCHA (3/5)', subtitle: 'Enemigos + Mini-Jefe + Jefe del Cristal', icon: '💎',
+          crystalId: 'hielo', exitX: 8, exitY: 21, randomPool: ['skeleton', 'wolf', 'cultist'],
+          chests: [{ id: 'c_t3', x: 3, y: 4, opened: false, gold: 220, item: 'arco_elfico', label: 'Cofre Glacial' }],
+          enemies: [
+            { uid: 't3_m1', x: 11, y: 14, homeX: 11, homeY: 14, pack: ['skeleton', 'wolf'], patrolAxis: 'x', patrolRange: 2, dir: 1, alert: false, defeated: false },
+            { uid: 't3_mini', x: 18, y: 11, homeX: 18, homeY: 11, pack: ['miniboss_hielo'], patrolAxis: 'y', patrolRange: 1, dir: 1, alert: false, defeated: false },
+            { uid: 't3_boss', x: 14, y: 6, homeX: 14, homeY: 6, pack: ['boss_hielo'], patrolAxis: 'x', patrolRange: 1, dir: 1, alert: false, defeated: false }
+          ]
+        }),
+        temple_4: createDungeonOrTemple({
+          id: 'temple_4', name: 'TEMPLO DE LAS DUNAS (4/5)', subtitle: 'Enemigos + Mini-Jefe + Jefe del Cristal', icon: '💎',
+          crystalId: 'luz', exitX: 38, exitY: 21, randomPool: ['cultist', 'skeleton'],
+          chests: [{ id: 'c_t4', x: 24, y: 4, opened: false, gold: 250, item: 'baston_archimago', label: 'Cofre Solar' }],
+          enemies: [
+            { uid: 't4_m1', x: 10, y: 14, homeX: 10, homeY: 14, pack: ['cultist', 'skeleton'], patrolAxis: 'x', patrolRange: 2, dir: 1, alert: false, defeated: false },
+            { uid: 't4_mini', x: 18, y: 11, homeX: 18, homeY: 11, pack: ['miniboss_arena'], patrolAxis: 'y', patrolRange: 1, dir: 1, alert: false, defeated: false },
+            { uid: 't4_boss', x: 14, y: 6, homeX: 14, homeY: 6, pack: ['boss_arena'], patrolAxis: 'x', patrolRange: 1, dir: 1, alert: false, defeated: false }
+          ]
+        }),
+        temple_5: createDungeonOrTemple({
+          id: 'temple_5', name: 'TEMPLO DEL CICLÓN (5/5)', subtitle: 'Enemigos + Mini-Jefe + Jefe del Cristal', icon: '💎',
+          crystalId: 'viento', exitX: 18, exitY: 8, randomPool: ['cultist', 'wolf', 'skeleton'],
+          chests: [{ id: 'c_t5', x: 24, y: 18, opened: false, gold: 300, item: 'escudo_torre', label: 'Cofre de la Tormenta' }],
+          enemies: [
+            { uid: 't5_m1', x: 10, y: 14, homeX: 10, homeY: 14, pack: ['cultist', 'cultist'], patrolAxis: 'x', patrolRange: 2, dir: 1, alert: false, defeated: false },
+            { uid: 't5_mini', x: 18, y: 11, homeX: 18, homeY: 11, pack: ['miniboss_sombra'], patrolAxis: 'y', patrolRange: 1, dir: 1, alert: false, defeated: false },
+            { uid: 't5_boss', x: 14, y: 6, homeX: 14, homeY: 6, pack: ['boss_viento'], patrolAxis: 'x', patrolRange: 1, dir: 1, alert: false, defeated: false }
+          ]
+        }),
+        citadel_daedra: createDungeonOrTemple({
+          id: 'citadel_daedra', name: 'CIUDADELA DE DAEDRA', subtitle: 'Santuario Final • Derrota a Daedra', icon: '👑',
+          floorTile: 12, exitX: 24, exitY: 6, randomPool: ['cultist', 'skeleton'],
+          chests: [{ id: 'c_fin', x: 24, y: 18, opened: false, gold: 500, item: 'armadura_dragon', label: 'Cofre del Trono' }],
+          enemies: [
+            { uid: 'fin_g1', x: 10, y: 13, homeX: 10, homeY: 13, pack: ['cultist', 'skeleton'], patrolAxis: 'x', patrolRange: 2, dir: 1, alert: false, defeated: false },
+            { uid: 'fin_daedra', x: 14, y: 6, homeX: 14, homeY: 6, pack: ['daedra_final'], patrolAxis: 'x', patrolRange: 1, dir: 1, alert: false, defeated: false }
+          ]
+        })
+      };
+    }
+
+    // ----------------------------------------------------------------------------
+    // 4. STATE, EQUIPMENT STATS & SAVE/LOAD
+    // ----------------------------------------------------------------------------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const TILE_SIZE = 32;
+    const SAVE_KEY = 'kingdom_lost_full_v1';
+
+    const state = {
+      screen: 'title',
+      partyDraft: [
+        { name: 'Aiden', classId: 'guerrero' },
+        { name: 'Lyra', classId: 'clerigo' },
+        { name: 'Kael', classId: 'picaro' },
+        { name: 'Seraphina', classId: 'mago' }
+      ],
+      party: [],
+      gold: 300,
+      crystals: [], // array of crystal ids gathered
+      inventory: [
+        { id: 'pocion', qty: 5 },
+        { id: 'eter', qty: 3 },
+        { id: 'antidoto', qty: 2 }
+      ],
+      maps: {},
+      currentMapId: 'overworld',
+      player: {
+        x: 16 * TILE_SIZE + 16,
+        y: 18 * TILE_SIZE + 16,
+        dir: 'down',
+        moving: false,
+        animTimer: 0,
+        invulnTimer: 0,
+        stepAccum: 0,
+        trail: []
+      },
+      activeInteractable: null,
+      battle: null,
+      flashAlpha: 0,
+      menuTab: 'equip',
+      menuSelectedHero: 0,
+      activeShopId: null,
+      dialogQueue: [],
+      dialogSpeaker: '',
+      prologueIdx: 0
+    };
+
+    function createHero(name, classId) {
+      const cls = CLASSES[classId];
+      return {
+        name: name.trim() || cls.name,
+        classId,
+        level: 1,
+        exp: 0,
+        nextExp: 50,
+        hp: cls.baseStats.maxHp,
+        maxHp: cls.baseStats.maxHp,
+        mp: cls.baseStats.maxMp,
+        maxMp: cls.baseStats.maxMp,
+        baseAtk: cls.baseStats.atk,
+        baseDef: cls.baseStats.def,
+        baseMag: cls.baseStats.mag,
+        baseAgi: cls.baseStats.agi,
+        equip: {
+          weapon: cls.defaultWeapon,
+          shield: cls.defaultShield,
+          armor: cls.defaultArmor
+        },
+        skills: [...cls.startingSkills]
+      };
+    }
+
+    function getHeroStats(hero) {
+      const w = hero.equip.weapon ? ITEMS[hero.equip.weapon] : null;
+      const s = hero.equip.shield ? ITEMS[hero.equip.shield] : null;
+      const a = hero.equip.armor ? ITEMS[hero.equip.armor] : null;
+      return {
+        atk: hero.baseAtk + (w?.atk || 0) + (s?.atk || 0) + (a?.atk || 0),
+        def: hero.baseDef + (w?.def || 0) + (s?.def || 0) + (a?.def || 0),
+        mag: hero.baseMag + (w?.mag || 0) + (s?.mag || 0) + (a?.mag || 0),
+        agi: hero.baseAgi + (w?.agi || 0) + (s?.agi || 0) + (a?.agi || 0)
+      };
+    }
+
+    function canHeroEquip(hero, item) {
+      const cls = CLASSES[hero.classId];
+      if (!item) return false;
+      if (item.slot === 'weapon') return cls.weaponTypes.includes(item.subType);
+      if (item.slot === 'shield') return cls.canShield;
+      if (item.slot === 'armor') return cls.armorTypes.includes(item.subType);
+      return false;
+    }
+
+    function addItemToInventory(itemId, qty = 1) {
+      const existing = state.inventory.find(i => i.id === itemId);
+      if (existing) existing.qty += qty;
+      else state.inventory.push({ id: itemId, qty });
+    }
+
+    function enterMap(mapId, tileX, tileY) {
+      state.currentMapId = mapId;
+      const px = tileX * TILE_SIZE + TILE_SIZE / 2;
+      const py = tileY * TILE_SIZE + TILE_SIZE / 2;
+      state.player.x = px;
+      state.player.y = py;
+      state.player.dir = 'down';
+      state.player.invulnTimer = 1.2;
+      state.player.stepAccum = 0;
+      state.flashAlpha = 0.7;
+      state.player.trail = [];
+      for (let i = 0; i < 90; i++) {
+        state.player.trail.push({ x: px, y: py, dir: 'down' });
+      }
+      updateExplorationHUD();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 5. SCREEN & PROLOGUE FLOW
+    // ----------------------------------------------------------------------------
+    const screens = {
+      title: document.getElementById('screen-title'),
+      party: document.getElementById('screen-party'),
+      explore: document.getElementById('hud-exploration'),
+      battle: document.getElementById('screen-battle')
+    };
+
+    function setScreen(name) {
+      state.screen = name;
+      Object.entries(screens).forEach(([key, el]) => {
+        if (key === name) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      const minimapWrap = document.getElementById('minimap-wrapper');
+      if (name === 'explore') {
+        minimapWrap.classList.remove('hidden');
+        updateExplorationHUD();
+      } else {
+        minimapWrap.classList.add('hidden');
+      }
+    }
+
+    function refreshTitleContinueBtn() {
+      const btnCont = document.getElementById('btn-title-continue');
+      if (localStorage.getItem(SAVE_KEY)) {
+        btnCont.classList.remove('hidden');
+        btnCont.classList.add('flex');
+      } else {
+        btnCont.classList.add('hidden');
+        btnCont.classList.remove('flex');
+      }
+    }
+
+    document.getElementById('btn-title-play').addEventListener('click', () => {
+      renderPartyCreation();
+      setScreen('party');
+    });
+
+    document.getElementById('btn-title-continue').addEventListener('click', loadGame);
+    document.getElementById('btn-party-back').addEventListener('click', () => setScreen('title'));
+
+    document.getElementById('btn-party-random').addEventListener('click', () => {
+      const keys = Object.keys(CLASSES);
+      const names = [...DEFAULT_NAMES].sort(() => Math.random() - 0.5);
+      for (let i = 0; i < 4; i++) {
+        state.partyDraft[i].name = names[i];
+        state.partyDraft[i].classId = keys[Math.floor(Math.random() * keys.length)];
+      }
+      renderPartyCreation();
+    });
+
+    document.getElementById('btn-start-adventure').addEventListener('click', () => {
+      initWorldMaps();
+      state.party = state.partyDraft.map(d => createHero(d.name, d.classId));
+      state.gold = 300;
+      state.crystals = [];
+      state.inventory = [
+        { id: 'pocion', qty: 5 },
+        { id: 'eter', qty: 3 },
+        { id: 'antidoto', qty: 2 }
+      ];
+      openPrologue();
+    });
+
+    function openPrologue() {
+      state.prologueIdx = 0;
+      renderProloguePage();
+      document.getElementById('modal-prologue').classList.remove('hidden');
+    }
+
+    function renderProloguePage() {
+      document.getElementById('prologue-text').textContent = PROLOGUE_PAGES[state.prologueIdx];
+      document.getElementById('prologue-step-indicator').textContent = `${state.prologueIdx + 1} / ${PROLOGUE_PAGES.length}`;
+      document.getElementById('btn-prologue-next').textContent = state.prologueIdx < PROLOGUE_PAGES.length - 1 ? 'SIGUIENTE ▶' : 'INICIAR VIAJE ⚔️';
+    }
+
+    function finishPrologue() {
+      document.getElementById('modal-prologue').classList.add('hidden');
+      enterMap('overworld', 16, 18);
+      setScreen('explore');
+    }
+
+    document.getElementById('btn-prologue-next').addEventListener('click', () => {
+      if (state.prologueIdx < PROLOGUE_PAGES.length - 1) {
+        state.prologueIdx++;
+        renderProloguePage();
+      } else {
+        finishPrologue();
+      }
+    });
+    document.getElementById('btn-prologue-skip').addEventListener('click', finishPrologue);
+
+    function renderPartyCreation() {
+      const container = document.getElementById('party-slots-container');
+      container.innerHTML = '';
+
+      state.partyDraft.forEach((slot, idx) => {
+        const cls = CLASSES[slot.classId];
+        const card = document.createElement('div');
+        card.className = 'kl-box p-3 flex flex-col justify-between gap-2';
+
+        const opts = Object.values(CLASSES)
+          .map(c => `<option value="${c.id}" ${c.id === slot.classId ? 'selected' : ''}>${c.name}</option>`)
+          .join('');
+
+        const skillsTxt = cls.startingSkills.map(id => SKILLS[id]?.name).filter(Boolean).join(', ');
+        const gearTxt = `${cls.weaponTypes.join('/')} • ${cls.armorTypes.join('/')}${cls.canShield ? ' + Escudo' : ''}`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-600 pb-1.5 mb-2">
+              <span class="font-pixel text-[10px] text-amber-300">HÉROE #${idx + 1} ${idx === 0 ? '(LÍDER)' : ''}</span>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">${cls.role}</span>
+            </div>
+
+            <div class="flex items-center gap-3 mb-2">
+              <canvas id="preview-hero-${idx}" width="52" height="52" class="w-13 h-13 w-12 h-12 rounded bg-slate-900 border border-slate-600 shrink-0"></canvas>
+              <div class="flex-1 min-w-0">
+                <label class="block text-xs text-slate-400 leading-none mb-1">Nombre:</label>
+                <input type="text" maxlength="12" data-slot="${idx}" value="${slot.name}"
+                  class="party-name-input w-full bg-slate-900 border border-slate-500 focus:border-amber-400 rounded px-2 py-1 text-lg text-amber-200 outline-none" />
+              </div>
+            </div>
+
+            <div class="mb-2">
+              <label class="block text-xs text-slate-400 leading-none mb-1">Clase:</label>
+              <select data-slot="${idx}" class="party-class-select w-full bg-slate-900 border border-slate-500 focus:border-amber-400 rounded px-2 py-1.5 text-lg text-white outline-none">
+                ${opts}
+              </select>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1 bg-slate-950/60 p-1.5 rounded border border-slate-700/70 text-sm sm:text-base mb-2">
+              <div><span class="text-emerald-400">PV:</span> ${cls.baseStats.maxHp}</div>
+              <div><span class="text-sky-400">PM:</span> ${cls.baseStats.maxMp}</div>
+              <div><span class="text-amber-400">ATQ:</span> ${cls.baseStats.atk}</div>
+              <div><span class="text-slate-300">DEF:</span> ${cls.baseStats.def}</div>
+              <div><span class="text-purple-400">MAG:</span> ${cls.baseStats.mag}</div>
+              <div><span class="text-pink-400">AGI:</span> ${cls.baseStats.agi}</div>
+            </div>
+          </div>
+
+          <div class="text-sm text-slate-300 border-t border-slate-700/80 pt-1.5 space-y-1">
+            <div><span class="text-amber-300">Equipo:</span> <span class="capitalize">${gearTxt}</span></div>
+            <div><span class="text-sky-300">Habilidades:</span> ${skillsTxt}</div>
+          </div>
+        `;
+        container.appendChild(card);
+
+        const pCanvas = card.querySelector(`#preview-hero-${idx}`);
+        const pCtx = pCanvas.getContext('2d');
+        pCtx.imageSmoothingEnabled = false;
+        drawTinyRpgCharacter(pCtx, 26, 42, slot.classId, 'down', 0, 1.65, {
+          weapon: cls.defaultWeapon, shield: cls.defaultShield, armor: cls.defaultArmor
+        });
+      });
+
+      container.querySelectorAll('.party-name-input').forEach(inp => {
+        inp.addEventListener('input', e => {
+          state.partyDraft[Number(e.target.dataset.slot)].name = e.target.value;
+        });
+      });
+
+      container.querySelectorAll('.party-class-select').forEach(sel => {
+        sel.addEventListener('change', e => {
+          state.partyDraft[Number(e.target.dataset.slot)].classId = e.target.value;
+          renderPartyCreation();
+        });
+      });
+    }
+
+    // ----------------------------------------------------------------------------
+    // 6. PIXEL ART RENDERERS (TINY RPG CHARS + ELEMENTAL BOSSES + FF6/DUNGEON TILES)
+    // ----------------------------------------------------------------------------
+    function drawTinyRpgCharacter(ctx, cx, cy, classId, dir = 'down', frame = 0, scale = 1, equip = null) {
+      const cls = CLASSES[classId] || CLASSES.guerrero;
+      ctx.save();
+      ctx.translate(Math.round(cx), Math.round(cy));
+      ctx.scale(scale, scale);
+
+      const bob = frame % 2 === 1 ? -1 : 0;
+
+      // Dark chibi shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 8, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs with dark outline
+      const legShift = frame === 1 ? -2 : frame === 3 ? 2 : 0;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-6, -6 + legShift, 5, 7);
+      ctx.fillRect(1, -6 - legShift, 5, 7);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-5, -5 + legShift, 3, 5);
+      ctx.fillRect(2, -5 - legShift, 3, 5);
+
+      // Armor / Torso with dark outline
+      const armorItem = equip?.armor ? ITEMS[equip.armor] : null;
+      const torsoColor = armorItem?.subType === 'pesada' ? '#94a3b8' : armorItem?.subType === 'piel' ? '#92400e' : cls.color;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-7, -15 + bob, 14, 11);
+      ctx.fillStyle = torsoColor;
+      ctx.fillRect(-6, -14 + bob, 12, 9);
+      ctx.fillStyle = cls.trim;
+      ctx.fillRect(-6, -8 + bob, 12, 2);
+
+      // Head (chibi proportions)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-7, -25 + bob, 14, 11);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(-6, -24 + bob, 12, 9);
+
+      // Headgear
+      if (cls.hat === 'wizard') {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-8, -26 + bob, 16, 3);
+        ctx.fillRect(-6, -31 + bob, 12, 5);
+        ctx.fillRect(-3, -35 + bob, 6, 4);
+        ctx.fillStyle = cls.color;
+        ctx.fillRect(-7, -25 + bob, 14, 2);
+        ctx.fillRect(-5, -30 + bob, 10, 5);
+        ctx.fillRect(-2, -34 + bob, 4, 4);
+      } else if (cls.hat === 'helmet' || cls.hat === 'mitre') {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-7, -27 + bob, 14, 5);
+        ctx.fillStyle = cls.hat === 'helmet' ? '#cbd5e1' : '#f8fafc';
+        ctx.fillRect(-6, -26 + bob, 12, 3);
+        ctx.fillStyle = cls.trim;
+        ctx.fillRect(-1, -26 + bob, 2, 3);
+      } else if (cls.hat === 'hood') {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-7, -27 + bob, 14, 5);
+        ctx.fillStyle = cls.color;
+        ctx.fillRect(-6, -26 + bob, 12, 4);
+      } else {
+        ctx.fillStyle = cls.hair;
+        ctx.fillRect(-6, -26 + bob, 12, 3);
+      }
+
+      // Eyes
+      if (dir !== 'up') {
+        ctx.fillStyle = '#0f172a';
+        const ex = dir === 'left' ? -4 : dir === 'right' ? 2 : -3;
+        ctx.fillRect(ex, -20 + bob, 2, 2);
+        if (dir === 'down') ctx.fillRect(2, -20 + bob, 2, 2);
+      }
+
+      // Visible Equipped Weapon & Shield (Tiny RPG style)
+      const weaponItem = equip?.weapon ? ITEMS[equip.weapon] : null;
+      if (weaponItem) {
+        const wx = dir === 'left' ? -11 : 8;
+        const wy = -15 + bob;
+        ctx.fillStyle = '#0f172a';
+        if (weaponItem.subType === 'varita' || weaponItem.subType === 'baston') {
+          ctx.fillRect(wx, wy - 7, 3, 16);
+          ctx.fillStyle = cls.trim;
+          ctx.fillRect(wx - 1, wy - 9, 5, 4);
+        } else if (weaponItem.subType === 'arco') {
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(wx + 1, wy + 1, 7, -1.2, 1.2);
+          ctx.stroke();
+        } else {
+          // Blade / Axe / Mace
+          ctx.fillRect(wx, wy - 5, 3, 13);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(wx, wy - 6, 3, 8);
+        }
+      }
+
+      const shieldItem = equip?.shield ? ITEMS[equip.shield] : null;
+      if (shieldItem && !weaponItem?.twoHanded) {
+        const sx = dir === 'right' ? 8 : -11;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(sx, -13 + bob, 5, 7);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(sx + 1, -12 + bob, 3, 5);
+      }
+
+      ctx.restore();
+    }
+
+    // Floating Elemental Golem & Boss Pixel Sprite (inspired by bosses reference image)
+    function drawBossOrMonsterSprite(ctx, cx, cy, enemy, scale = 1) {
+      ctx.save();
+      ctx.translate(Math.round(cx), Math.round(cy));
+      ctx.scale(scale, scale);
+
+      const t = performance.now() * 0.004;
+      const hover = Math.sin(t) * 2.5;
+      const handFloat = Math.cos(t * 1.3) * 3;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 13, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (enemy.shape === 'slime') {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(0, -6 + hover * 0.4, 12, Math.PI, 0);
+        ctx.lineTo(13, 1);
+        ctx.lineTo(-13, 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = enemy.color;
+        ctx.fillRect(-10, -11 + hover * 0.4, 20, 10);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-5, -7 + hover * 0.4, 2, 3);
+        ctx.fillRect(3, -7 + hover * 0.4, 2, 3);
+      } else if (enemy.shape?.startsWith('golem_') || enemy.shape?.startsWith('elem_') || enemy.shape === 'daedra') {
+        // Floating Elemental / Golem / Daedra with floating hands/shards
+        const mainColor = enemy.shape === 'golem_earth' ? '#5c2d1e'
+          : enemy.shape === 'golem_sand' ? '#e7c496'
+          : enemy.shape === 'elem_fire' ? '#f97316'
+          : enemy.shape === 'elem_ice' ? '#38bdf8'
+          : '#3b0764';
+
+        const hiColor = enemy.shape === 'golem_earth' ? '#9a3412'
+          : enemy.shape === 'golem_sand' ? '#fef3c7'
+          : enemy.shape === 'elem_fire' ? '#fde047'
+          : enemy.shape === 'elem_ice' ? '#e0f2fe'
+          : '#e879f9';
+
+        // Left & Right Floating Hands / Shards
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-20, -16 + handFloat, 7, 9);
+        ctx.fillRect(13, -16 - handFloat, 7, 9);
+        ctx.fillStyle = mainColor;
+        ctx.fillRect(-19, -15 + handFloat, 5, 7);
+        ctx.fillRect(14, -15 - handFloat, 5, 7);
+        ctx.fillStyle = hiColor;
+        ctx.fillRect(-18, -14 + handFloat, 2, 3);
+        ctx.fillRect(15, -14 - handFloat, 2, 3);
+
+        // Torso & Head Core
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-13, -29 + hover, 26, 24);
+        ctx.fillStyle = mainColor;
+        ctx.fillRect(-11, -27 + hover, 22, 20);
+        ctx.fillStyle = hiColor;
+        ctx.fillRect(-8, -25 + hover, 6, 6);
+        ctx.fillRect(3, -21 + hover, 6, 5);
+
+        // Glowing Eyes
+        ctx.fillStyle = enemy.shape === 'daedra' ? '#ef4444' : '#fef08a';
+        ctx.fillRect(-6, -20 + hover, 3, 3);
+        ctx.fillRect(3, -20 + hover, 3, 3);
+
+        if (enemy.shape === 'daedra') {
+          // Dark Knight Crown / Horns
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(-10, -33 + hover, 4, 5);
+          ctx.fillRect(6, -33 + hover, 4, 5);
+          ctx.fillRect(-2, -35 + hover, 4, 6);
+        }
+      } else {
+        // Goblin, Wolf, Skeleton, Cultist
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-9, -25 + hover, 18, 22);
+        ctx.fillStyle = enemy.color;
+        ctx.fillRect(-8, -24 + hover, 16, 20);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-4, -19 + hover, 2, 2);
+        ctx.fillRect(2, -19 + hover, 2, 2);
+      }
+
+      ctx.restore();
+    }
+
+    function drawRichTile(ctx, tileId, px, py, size, isOverworld) {
+      if (tileId === 0) {
+        ctx.fillStyle = '#1e40af';
+        ctx.fillRect(px, py, size, size);
+        ctx.fillStyle = '#3b82f6';
+        const wave = ((px + py + Math.floor(performance.now() / 420) * 8) % 16) < 8 ? 4 : 12;
+        ctx.fillRect(px + wave, py + 8, 8, 2);
+        ctx.fillRect(px + (20 - wave), py + 22, 8, 2);
+      } else if (tileId === 1) {
+        // FF6-inspired layered grass
+        ctx.fillStyle = isOverworld ? '#22a34a' : '#2ea84f';
+        ctx.fillRect(px, py, size, size);
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(px + 5, py + 7, 3, 3);
+        ctx.fillRect(px + 21, py + 19, 3, 3);
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(px + 14, py + 4, 2, 2);
+      } else if (tileId === 2) {
+        ctx.fillStyle = '#c88a32';
+        ctx.fillRect(px, py, size, size);
+        ctx.fillStyle = '#9a631d';
+        ctx.fillRect(px + 5, py + 6, 4, 3);
+        ctx.fillRect(px + 18, py + 19, 5, 3);
+      } else if (tileId === 3) {
+        ctx.fillStyle = '#14532d';
+        ctx.fillRect(px, py, size, size);
+        ctx.fillStyle = '#166534';
+        ctx.beginPath();
+        ctx.arc(px + size / 2, py + size / 2 + 2, size * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(px + size / 2, py + size / 2 - 2, size * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (tileId === 4) {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(px, py, size, size);
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.moveTo(px + 2, py + size - 2);
+        ctx.lineTo(px + size / 2, py + 4);
+        ctx.lineTo(px + size - 2, py + size - 2);
+        ctx.fill();
+      } else if (tileId === 5) {
+        // FF6 cobblestone town square
+        ctx.fillStyle = '#788496';
+        ctx.fillRect(px, py, size, size);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(px + 2, py + 2, 12, 12);
+        ctx.fillRect(px + 17, py + 17, 12, 12);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+      } else if (tileId === 6) {
+        // FF6 timber & pitched roof building
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(px, py, size, size);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(px + 1, py + 1, size - 2, size * 0.55);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(px + 4, py + 4, size - 8, 2);
+        ctx.fillStyle = '#78716c';
+        ctx.fillRect(px + 2, py + size * 0.55, size - 4, size * 0.42);
+      } else if (tileId === 7) {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(px, py, size, size);
+        ctx.fillStyle = '#b45309';
+        for (let y = 2; y < size; y += 6) ctx.fillRect(px, py + y, size, 3);
+      } else if (tileId === 8) {
+        // Blue-stone dungeon & temple floor (mazmorras.jpg reference)
+        ctx.fillStyle = '#1e3a5f';
+        ctx.fillRect(px, py, size, size);
+        ctx.strokeStyle = '#2b5485';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 1, py + 1, size - 2, size - 2);
+        ctx.fillStyle = '#162b47';
+        ctx.fillRect(px + 4, py + 4, 4, 4);
+      } else if (tileId === 9) {
+        // Indigo dungeon wall / pillar
+        ctx.fillStyle = '#0f213a';
+        ctx.fillRect(px, py, size, size);
+        ctx.fillStyle = '#254b7a';
+        ctx.fillRect(px + 2, py + 2, size - 4, size - 4);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 2, py + 2, size - 4, size - 4);
+      } else if (tileId === 10) {
+        // Glowing runic floor circle
+        ctx.fillStyle = '#1e3a5f';
+        ctx.fillRect(px, py, size, size);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px + 16, py + 16, 11, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (tileId === 11) {
+        // Glowing blue wall torch
+        ctx.fillStyle = '#0f213a';
+        ctx.fillRect(px, py, size, size);
+        ctx.fillStyle = '#38bdf8';
+        const flicker = Math.sin(performance.now() * 0.015 + px) * 2;
+        ctx.beginPath();
+        ctx.arc(px + 16, py + 14 + flicker * 0.4, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(px + 14, py + 11 + flicker * 0.4, 4, 5);
+      } else if (tileId === 12) {
+        // Citadel dark obsidian floor
+        ctx.fillStyle = '#2e1065';
+        ctx.fillRect(px, py, size, size);
+        ctx.strokeStyle = '#581c87';
+        ctx.strokeRect(px + 1, py + 1, size - 2, size - 2);
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 7. INPUT (KEYBOARD + TOUCH JOYSTICK)
+    // ----------------------------------------------------------------------------
+    const keys = {};
+    const touchVec = { x: 0, y: 0, active: false };
+
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (!document.getElementById('modal-prologue').classList.contains('hidden')) {
+        if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') {
+          document.getElementById('btn-prologue-next').click();
+        }
+        return;
+      }
+      if (state.screen === 'explore') {
+        if (!document.getElementById('modal-dialog').classList.contains('hidden')) {
+          if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') advanceDialog();
+          return;
+        }
+        if (!document.getElementById('modal-shop').classList.contains('hidden')) {
+          if (e.code === 'Escape' || e.code === 'KeyX') closeShop();
+          return;
+        }
+        if (!document.getElementById('modal-menu').classList.contains('hidden')) {
+          if (e.code === 'Escape' || e.code === 'KeyX') closePauseMenu();
+          return;
+        }
+        if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') triggerInteraction();
+        else if (e.code === 'Escape' || e.code === 'KeyX') openPauseMenu();
+      } else if (state.screen === 'battle') {
+        handleBattleKeydown(e.code);
+      }
+    });
+
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    const joyBase = document.getElementById('touch-joystick-base');
+    const joyKnob = document.getElementById('touch-joystick-knob');
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.36;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      touchVec.x = dist > 8 ? dx / maxR : 0;
+      touchVec.y = dist > 8 ? dy / maxR : 0;
+      touchVec.active = dist > 8;
+    }
+
+    function resetJoystick() {
+      joyKnob.style.transform = 'translate(0px, 0px)';
+      touchVec.x = 0; touchVec.y = 0; touchVec.active = false;
+    }
+
+    joyBase.addEventListener('touchstart', e => { e.preventDefault(); updateJoystick(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: false });
+    joyBase.addEventListener('touchmove', e => { e.preventDefault(); updateJoystick(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: false });
+    joyBase.addEventListener('touchend', e => { e.preventDefault(); resetJoystick(); });
+    joyBase.addEventListener('touchcancel', resetJoystick);
+
+    document.getElementById('btn-touch-action').addEventListener('click', () => { if (state.screen === 'explore') triggerInteraction(); });
+    document.getElementById('btn-touch-menu').addEventListener('click', () => { if (state.screen === 'explore') openPauseMenu(); });
+    document.getElementById('btn-open-menu').addEventListener('click', () => { if (state.screen === 'explore') openPauseMenu(); });
+    document.getElementById('hud-interact-prompt').addEventListener('click', () => { if (state.screen === 'explore') triggerInteraction(); });
+
+    // ----------------------------------------------------------------------------
+    // 8. EXPLORATION, RANDOM ENCOUNTERS, VISIBLE ENEMIES & CHRONO TRAIL
+    // ----------------------------------------------------------------------------
+    function isTileWalkable(map, tx, ty) {
+      if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+      const t = map.tiles[ty][tx];
+      if (t === 1 || t === 2 || t === 5 || t === 7 || t === 8 || t === 10 || t === 12) return true;
+      if (t === 3 && map.isOverworld) return true;
+      return false;
+    }
+
+    function canMoveTo(map, px, py) {
+      const r = 9;
+      for (const [cx, cy] of [[px - r, py - r], [px + r, py - r], [px - r, py + r], [px + r, py + r]]) {
+        if (!isTileWalkable(map, Math.floor(cx / TILE_SIZE), Math.floor(cy / TILE_SIZE))) return false;
+      }
+      return true;
+    }
+
+    function updateExploration(dt) {
+      if (
+        !document.getElementById('modal-shop').classList.contains('hidden') ||
+        !document.getElementById('modal-menu').classList.contains('hidden') ||
+        !document.getElementById('modal-dialog').classList.contains('hidden') ||
+        !document.getElementById('modal-prologue').classList.contains('hidden')
+      ) return;
+
+      const map = state.maps[state.currentMapId];
+      if (!map) return;
+
+      if (state.player.invulnTimer > 0) {
+        state.player.invulnTimer = Math.max(0, state.player.invulnTimer - dt);
+      }
+
+      let vx = 0, vy = 0;
+      if (keys['ArrowUp'] || keys['KeyW']) vy -= 1;
+      if (keys['ArrowDown'] || keys['KeyS']) vy += 1;
+      if (keys['ArrowLeft'] || keys['KeyA']) vx -= 1;
+      if (keys['ArrowRight'] || keys['KeyD']) vx += 1;
+      if (touchVec.active) { vx = touchVec.x; vy = touchVec.y; }
+
+      const len = Math.hypot(vx, vy);
+      if (len > 0.05) {
+        vx /= Math.max(1, len);
+        vy /= Math.max(1, len);
+        const speed = map.isOverworld ? 130 : 148;
+        const dx = vx * speed * dt;
+        const dy = vy * speed * dt;
+        let moved = false;
+        if (canMoveTo(map, state.player.x + dx, state.player.y)) { state.player.x += dx; moved = true; }
+        if (canMoveTo(map, state.player.x, state.player.y + dy)) { state.player.y += dy; moved = true; }
+
+        if (Math.abs(vx) > Math.abs(vy)) state.player.dir = vx < 0 ? 'left' : 'right';
+        else state.player.dir = vy < 0 ? 'up' : 'down';
+
+        state.player.moving = moved;
+        if (moved) {
+          state.player.animTimer += dt * 9;
+          state.player.stepAccum += Math.hypot(dx, dy);
+
+          const head = state.player.trail[0];
+          if (!head || Math.hypot(state.player.x - head.x, state.player.y - head.y) >= 3) {
+            state.player.trail.unshift({ x: state.player.x, y: state.player.y, dir: state.player.dir });
+            if (state.player.trail.length > 95) state.player.trail.pop();
+          }
+
+          // Random encounter check on overworld, mini-dungeons & 5 temples
+          if (state.player.stepAccum >= 44 && map.randomEncounterRate > 0 && state.player.invulnTimer <= 0) {
+            state.player.stepAccum = 0;
+            if (Math.random() < map.randomEncounterRate) {
+              const p1 = map.randomPool[Math.floor(Math.random() * map.randomPool.length)];
+              const p2 = map.randomPool[Math.floor(Math.random() * map.randomPool.length)];
+              startBattle({ pack: [p1, p2], defeated: false, isRandom: true }, map);
+              return;
+            }
+          }
+        }
+      } else {
+        state.player.moving = false;
+        state.player.animTimer = 0;
+      }
+
+      const ptx = Math.floor(state.player.x / TILE_SIZE);
+      const pty = Math.floor(state.player.y / TILE_SIZE);
+      document.getElementById('minimap-coords').textContent = `${ptx},${pty}`;
+
+      // Portal transitions (including Daedra Citadel gate check for all 5 Crystals)
+      for (const portal of map.portals) {
+        const dist = Math.hypot(state.player.x - (portal.x * TILE_SIZE + 16), state.player.y - (portal.y * TILE_SIZE + 16));
+        if (dist < 18 && state.player.invulnTimer <= 0) {
+          if (portal.requiresAllCrystals && state.crystals.length < 5) {
+            state.player.invulnTimer = 1.2;
+            openDialog('SELLO DE DAEDRA', [`La puerta oscura exige los 5 Cristales. Actualmente posees ${state.crystals.length}/5.`]);
+            return;
+          }
+          enterMap(portal.targetMap, portal.targetX, portal.targetY);
+          return;
+        }
+      }
+
+      // Nearby NPCs or Chests
+      let found = null;
+      for (const npc of map.npcs) {
+        if (Math.hypot(state.player.x - (npc.x * TILE_SIZE + 16), state.player.y - (npc.y * TILE_SIZE + 16)) < 38) {
+          found = { type: 'npc', data: npc, label: `${npc.icon} Hablar con ${npc.name} (${npc.role})` };
+          break;
+        }
+      }
+      if (!found) {
+        for (const chest of map.chests) {
+          if (!chest.opened && Math.hypot(state.player.x - (chest.x * TILE_SIZE + 16), state.player.y - (chest.y * TILE_SIZE + 16)) < 36) {
+            found = { type: 'chest', data: chest, label: `📦 Abrir ${chest.label}` };
+            break;
+          }
+        }
+      }
+
+      state.activeInteractable = found;
+      const promptEl = document.getElementById('hud-interact-prompt');
+      if (found) {
+        document.getElementById('hud-interact-text').textContent = found.label;
+        promptEl.classList.remove('hidden');
+      } else {
+        promptEl.classList.add('hidden');
+      }
+
+      // Visible roaming enemies, mini-bosses & temple/final bosses
+      for (const enemy of map.enemies) {
+        if (enemy.defeated) continue;
+        const ex = enemy.x * TILE_SIZE + 16;
+        const ey = enemy.y * TILE_SIZE + 16;
+        const dist = Math.hypot(state.player.x - ex, state.player.y - ey);
+
+        if (dist < TILE_SIZE * 3.2 && state.player.invulnTimer <= 0) {
+          enemy.alert = true;
+          const ang = Math.atan2(state.player.y - ey, state.player.x - ex);
+          const nx = enemy.x + Math.cos(ang) * 1.9 * dt;
+          const ny = enemy.y + Math.sin(ang) * 1.9 * dt;
+          if (isTileWalkable(map, Math.floor(nx), Math.floor(ny))) { enemy.x = nx; enemy.y = ny; }
+        } else {
+          enemy.alert = false;
+          const pSpd = 1.0 * dt * enemy.dir;
+          if (enemy.patrolAxis === 'x') {
+            enemy.x += pSpd;
+            if (Math.abs(enemy.x - enemy.homeX) > enemy.patrolRange) enemy.dir *= -1;
+          } else {
+            enemy.y += pSpd;
+            if (Math.abs(enemy.y - enemy.homeY) > enemy.patrolRange) enemy.dir *= -1;
+          }
+        }
+
+        if (dist < 22 && state.player.invulnTimer <= 0) {
+          startBattle(enemy, map);
+          return;
+        }
+      }
+    }
+
+    function triggerInteraction() {
+      if (!state.activeInteractable) return;
+      const { type, data } = state.activeInteractable;
+      if (type === 'npc') {
+        if (data.shopId) openShop(data.shopId);
+        else if (data.dialog) openDialog(data.name, data.dialog);
+      } else if (type === 'chest') {
+        data.opened = true;
+        state.gold += data.gold;
+        let msg = `¡Obtuviste ${data.gold} monedas de oro!`;
+        if (data.item) {
+          addItemToInventory(data.item, 1);
+          msg += ` Recibiste: ${ITEMS[data.item].name}.`;
+        }
+        updateExplorationHUD();
+        openDialog('COFRE', [msg]);
+      }
+    }
+
+    function openDialog(speaker, lines) {
+      state.dialogSpeaker = speaker;
+      state.dialogQueue = [...lines];
+      document.getElementById('dialog-speaker').textContent = speaker.toUpperCase();
+      document.getElementById('dialog-text').textContent = state.dialogQueue.shift();
+      document.getElementById('modal-dialog').classList.remove('hidden');
+    }
+
+    function advanceDialog() {
+      if (state.dialogQueue.length > 0) {
+        document.getElementById('dialog-text').textContent = state.dialogQueue.shift();
+      } else {
+        document.getElementById('modal-dialog').classList.add('hidden');
+      }
+    }
+    document.getElementById('btn-dialog-next').addEventListener('click', advanceDialog);
+
+    function updateExplorationHUD() {
+      const map = state.maps[state.currentMapId];
+      if (!map) return;
+      document.getElementById('hud-zone-icon').textContent = map.icon;
+      document.getElementById('hud-zone-name').textContent = map.name;
+      document.getElementById('hud-zone-sub').textContent = map.subtitle;
+      document.getElementById('hud-gold').textContent = state.gold;
+      document.getElementById('hud-crystal-count').textContent = `${state.crystals.length}/5`;
+
+      document.getElementById('hud-crystals-row').innerHTML = CRYSTALS_INFO.map(c => {
+        const owned = state.crystals.includes(c.id);
+        return `<span title="${c.name}" class="inline-block w-3.5 h-3.5 rounded-sm border ${owned ? 'border-white scale-110' : 'border-slate-600 opacity-30'}" style="background:${c.color}"></span>`;
+      }).join('');
+
+      document.getElementById('hud-party-strip').innerHTML = state.party.map(h => {
+        const cls = CLASSES[h.classId];
+        return `
+          <div class="kl-box-sm px-2.5 py-1 flex items-center gap-2 text-sm">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${cls.color}"></span>
+            <div>
+              <div class="text-amber-200 font-bold leading-none">${h.name} <span class="text-slate-400 text-xs">Nv.${h.level}</span></div>
+              <div class="text-xs text-slate-300 leading-tight">PV ${h.hp}/${h.maxHp} • PM ${h.mp}/${h.maxMp}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ----------------------------------------------------------------------------
+    // 9. TOP-RIGHT MINIMAP (AUTOMATICALLY HIDES DURING BATTLE)
+    // ----------------------------------------------------------------------------
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const minimapCtx = minimapCanvas.getContext('2d');
+
+    function renderMinimap() {
+      if (state.screen !== 'explore') return;
+      const map = state.maps[state.currentMapId];
+      if (!map) return;
+
+      const cw = minimapCanvas.width;
+      const ch = minimapCanvas.height;
+      minimapCtx.clearRect(0, 0, cw, ch);
+
+      const sx = cw / map.width;
+      const sy = ch / map.height;
+
+      const palette = {
+        0: '#1e3a8a', 1: '#16a34a', 2: '#b45309', 3: '#14532d',
+        4: '#475569', 5: '#788496', 6: '#b45309', 7: '#d97706',
+        8: '#1e3a5f', 9: '#254b7a', 10: '#38bdf8', 11: '#38bdf8', 12: '#3b0764'
+      };
+
+      for (let y = 0; y < map.height; y++) {
+        for (let x = 0; x < map.width; x++) {
+          minimapCtx.fillStyle = palette[map.tiles[y][x]] || '#0f172a';
+          minimapCtx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy));
+        }
+      }
+
+      for (const p of map.portals) {
+        minimapCtx.fillStyle = p.color || '#38bdf8';
+        minimapCtx.fillRect(p.x * sx - 1, p.y * sy - 1, Math.max(4, sx + 2), Math.max(4, sy + 2));
+      }
+      for (const npc of map.npcs) {
+        minimapCtx.fillStyle = '#fbbf24';
+        minimapCtx.fillRect(npc.x * sx, npc.y * sy, Math.max(3, sx), Math.max(3, sy));
+      }
+      for (const e of map.enemies) {
+        if (e.defeated) continue;
+        minimapCtx.fillStyle = '#ef4444';
+        minimapCtx.fillRect(e.x * sx, e.y * sy, Math.max(3, sx), Math.max(3, sy));
+      }
+
+      const px = (state.player.x / TILE_SIZE) * sx;
+      const py = (state.player.y / TILE_SIZE) * sy;
+      minimapCtx.fillStyle = Math.floor(performance.now() / 250) % 2 === 0 ? '#ffffff' : '#fde047';
+      minimapCtx.beginPath();
+      minimapCtx.arc(px, py, 3.2, 0, Math.PI * 2);
+      minimapCtx.fill();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 10. SHOPS & PAUSE MENU
+    // ----------------------------------------------------------------------------
+    function openShop(shopId) {
+      state.activeShopId = shopId;
+      const shop = SHOPS[shopId];
+      document.getElementById('shop-icon').textContent = shop.icon;
+      document.getElementById('shop-title').textContent = shop.title;
+      document.getElementById('shop-subtitle').textContent = shop.subtitle;
+      document.getElementById('shop-feedback').textContent = '';
+      renderShopStock();
+      document.getElementById('modal-shop').classList.remove('hidden');
+    }
+
+    function closeShop() {
+      document.getElementById('modal-shop').classList.add('hidden');
+      state.activeShopId = null;
+      updateExplorationHUD();
+    }
+    document.getElementById('btn-close-shop').addEventListener('click', closeShop);
+
+    function renderShopStock() {
+      const shop = SHOPS[state.activeShopId];
+      const listEl = document.getElementById('shop-items-list');
+      listEl.innerHTML = '';
+      document.getElementById('shop-gold').textContent = state.gold;
+
+      if (shop.type === 'inn') {
+        const restCard = document.createElement('div');
+        restCard.className = 'kl-box-sm p-3 flex items-center justify-between border-amber-400/70 bg-amber-950/20';
+        restCard.innerHTML = `
+          <div>
+            <div class="font-pixel text-[10px] text-amber-300">🛏️ DESCANSAR (25 G)</div>
+            <div class="text-slate-300 text-base">Restaura 100% PV/PM y guarda partida.</div>
+          </div>
+          <button id="btn-inn-rest" class="kl-btn px-3 py-1.5 text-base sm:text-lg text-amber-200 shrink-0">Descansar</button>
+        `;
+        listEl.appendChild(restCard);
+        restCard.querySelector('#btn-inn-rest').addEventListener('click', () => {
+          if (state.gold < 25) {
+            document.getElementById('shop-feedback').textContent = 'Oro insuficiente (25 G).';
+            return;
+          }
+          state.gold -= 25;
+          state.party.forEach(h => { h.hp = h.maxHp; h.mp = h.maxMp; });
+          saveGame();
+          document.getElementById('shop-gold').textContent = state.gold;
+          document.getElementById('shop-feedback').textContent = '✨ ¡Grupo descansado y partida guardada!';
+          updateExplorationHUD();
+        });
+      }
+
+      shop.stock.forEach(id => {
+        if (shop.type === 'skills') {
+          const sk = SKILLS[id];
+          const row = document.createElement('div');
+          row.className = 'kl-box-sm p-2.5 flex items-center justify-between gap-2 cursor-pointer hover:border-amber-400';
+          row.innerHTML = `
+            <div>
+              <div class="text-lg sm:text-xl text-amber-200 font-bold">${sk.name} <span class="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">${CLASSES[sk.classReq].name}</span></div>
+              <div class="text-sm sm:text-base text-slate-300">${sk.desc} (${sk.mp} PM)</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-amber-300 text-lg">${sk.price} G</div>
+              <button class="btn-buy kl-btn px-3 py-1 text-base">Aprender</button>
+            </div>
+          `;
+          row.addEventListener('click', () => {
+            const learners = state.party.filter(h => h.classId === sk.classReq);
+            document.getElementById('shop-detail-box').innerHTML = `
+              <div class="text-xl text-amber-200 font-bold">${sk.name}</div>
+              <div class="text-sky-300">${sk.mp} PM • Clase: ${CLASSES[sk.classReq].name}</div>
+              <p class="text-slate-300">${sk.desc}</p>
+              <div class="text-sm text-emerald-300 mt-2">${learners.length ? learners.map(l => `${l.name} (${l.skills.includes(sk.id) ? 'Aprendida' : 'Disponible'})`).join(', ') : 'Sin personaje de esta clase'}</div>
+            `;
+          });
+          row.querySelector('.btn-buy').addEventListener('click', e => {
+            e.stopPropagation();
+            const cands = state.party.filter(h => h.classId === sk.classReq && !h.skills.includes(sk.id));
+            if (!cands.length) {
+              document.getElementById('shop-feedback').textContent = 'Ningún héroe compatible pendiente de aprenderla.';
+              return;
+            }
+            if (state.gold < sk.price) {
+              document.getElementById('shop-feedback').textContent = '¡No tienes suficiente oro!';
+              return;
+            }
+            state.gold -= sk.price;
+            cands.forEach(h => h.skills.push(sk.id));
+            document.getElementById('shop-gold').textContent = state.gold;
+            document.getElementById('shop-feedback').textContent = `✨ ¡${cands.map(c => c.name).join(', ')} aprendió ${sk.name}!`;
+          });
+          listEl.appendChild(row);
+        } else {
+          const it = ITEMS[id];
+          const row = document.createElement('div');
+          row.className = 'kl-box-sm p-2.5 flex items-center justify-between gap-2 cursor-pointer hover:border-amber-400';
+          const mods = [];
+          if (it.atk) mods.push(`ATQ +${it.atk}`);
+          if (it.def) mods.push(`DEF +${it.def}`);
+          if (it.mag) mods.push(`MAG +${it.mag}`);
+          if (it.agi) mods.push(`AGI +${it.agi}`);
+          if (it.twoHanded) mods.push('2 Manos');
+
+          row.innerHTML = `
+            <div>
+              <div class="text-lg sm:text-xl text-slate-100 font-bold">${it.name}</div>
+              <div class="text-sm sm:text-base text-slate-300">${it.desc}</div>
+              ${mods.length ? `<div class="text-xs text-emerald-300">${mods.join(' • ')}</div>` : ''}
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-amber-300 text-lg">${it.price} G</div>
+              <button class="btn-buy kl-btn px-3 py-1 text-base">Comprar</button>
+            </div>
+          `;
+          row.addEventListener('click', () => {
+            const compat = state.party.map(h => {
+              const ok = canHeroEquip(h, it);
+              return `<div class="flex justify-between py-0.5 border-b border-slate-800"><span>${h.name} (${CLASSES[h.classId].name})</span><span class="${ok ? 'text-emerald-400' : 'text-red-400'}">${ok ? '✔ Sí' : '✖ No'}</span></div>`;
+            }).join('');
+            document.getElementById('shop-detail-box').innerHTML = `
+              <div class="text-xl text-amber-200 font-bold">${it.name}</div>
+              <p class="text-slate-300">${it.desc}</p>
+              <div class="text-xs text-slate-400 mt-2">Compatibilidad:</div>
+              ${it.slot === 'consumable' ? '<div class="text-emerald-300">Consumible para todo el grupo</div>' : compat}
+            `;
+          });
+          row.querySelector('.btn-buy').addEventListener('click', e => {
+            e.stopPropagation();
+            if (state.gold < it.price) {
+              document.getElementById('shop-feedback').textContent = '¡No tienes suficiente oro!';
+              return;
+            }
+            state.gold -= it.price;
+            addItemToInventory(it.id, 1);
+            document.getElementById('shop-gold').textContent = state.gold;
+            document.getElementById('shop-feedback').textContent = `✔ Compraste ${it.name}.`;
+            updateExplorationHUD();
+          });
+          listEl.appendChild(row);
+        }
+      });
+    }
+
+    function openPauseMenu() {
+      document.getElementById('menu-gold').textContent = state.gold;
+      renderPauseMenu();
+      document.getElementById('modal-menu').classList.remove('hidden');
+    }
+
+    function closePauseMenu() {
+      document.getElementById('modal-menu').classList.add('hidden');
+      updateExplorationHUD();
+    }
+    document.getElementById('btn-close-menu').addEventListener('click', closePauseMenu);
+
+    document.querySelectorAll('.menu-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.menu-tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.menuTab = btn.dataset.tab;
+        renderPauseMenu();
+      });
+    });
+
+    function renderPauseMenu() {
+      const heroSel = document.getElementById('menu-hero-selector');
+      heroSel.innerHTML = state.party.map((h, idx) => {
+        const cls = CLASSES[h.classId];
+        return `
+          <button data-hidx="${idx}" class="menu-hero-btn kl-btn ${idx === state.menuSelectedHero ? 'active border-amber-400' : ''} px-2.5 py-1.5 text-left flex items-center justify-between">
+            <div>
+              <div class="text-base sm:text-lg font-bold leading-none">${h.name}</div>
+              <div class="text-xs text-slate-300">${cls.name} Nv.${h.level}</div>
+            </div>
+            <span class="w-3 h-3 rounded-full" style="background:${cls.color}"></span>
+          </button>
+        `;
+      }).join('');
+
+      heroSel.querySelectorAll('.menu-hero-btn').forEach(b => {
+        b.addEventListener('click', () => { state.menuSelectedHero = Number(b.dataset.hidx); renderPauseMenu(); });
+      });
+
+      const content = document.getElementById('menu-tab-content');
+      const hero = state.party[state.menuSelectedHero];
+      const cls = CLASSES[hero.classId];
+      const stats = getHeroStats(hero);
+
+      if (state.menuTab === 'equip') {
+        const wItem = hero.equip.weapon ? ITEMS[hero.equip.weapon] : null;
+        const sItem = hero.equip.shield ? ITEMS[hero.equip.shield] : null;
+        const aItem = hero.equip.armor ? ITEMS[hero.equip.armor] : null;
+        const equipBag = state.inventory.filter(e => ITEMS[e.id] && ITEMS[e.id].slot !== 'consumable' && canHeroEquip(hero, ITEMS[e.id]));
+
+        content.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-6 kl-box-sm p-3 space-y-3">
+              <div class="flex justify-between border-b border-slate-700 pb-2">
+                <div>
+                  <div class="font-pixel text-xs text-amber-300">${hero.name} • ${cls.name}</div>
+                  <div class="text-slate-300 text-base">Nv.${hero.level} (EXP ${hero.exp}/${hero.nextExp})</div>
+                </div>
+                <div class="text-right text-base">
+                  <div class="text-emerald-300">PV ${hero.hp}/${hero.maxHp}</div>
+                  <div class="text-sky-300">PM ${hero.mp}/${hero.maxMp}</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-2 text-center bg-slate-950/60 p-2 rounded border border-slate-700 text-lg">
+                <div><span class="text-slate-400 text-sm block">ATQ</span><span class="text-amber-300 font-bold">${stats.atk}</span></div>
+                <div><span class="text-slate-400 text-sm block">DEF</span><span class="text-sky-300 font-bold">${stats.def}</span></div>
+                <div><span class="text-slate-400 text-sm block">MAG</span><span class="text-purple-300 font-bold">${stats.mag}</span></div>
+                <div><span class="text-slate-400 text-sm block">AGI</span><span class="text-emerald-300 font-bold">${stats.agi}</span></div>
+              </div>
+              <div class="space-y-2 text-lg">
+                <div class="flex items-center justify-between bg-slate-900/70 p-2 rounded border border-slate-700">
+                  <div><span class="text-slate-400 text-sm block">Arma</span><span class="text-amber-200">${wItem ? wItem.name : 'Ninguna'}</span></div>
+                  ${wItem ? `<button data-unequip="weapon" class="btn-unequip kl-btn px-2 py-0.5 text-sm">Quitar</button>` : ''}
+                </div>
+                <div class="flex items-center justify-between bg-slate-900/70 p-2 rounded border border-slate-700">
+                  <div><span class="text-slate-400 text-sm block">Escudo</span><span class="text-sky-200">${!cls.canShield ? 'No disponible' : wItem?.twoHanded ? 'Ocupada (2 Manos)' : sItem ? sItem.name : 'Ninguno'}</span></div>
+                  ${sItem ? `<button data-unequip="shield" class="btn-unequip kl-btn px-2 py-0.5 text-sm">Quitar</button>` : ''}
+                </div>
+                <div class="flex items-center justify-between bg-slate-900/70 p-2 rounded border border-slate-700">
+                  <div><span class="text-slate-400 text-sm block">Armadura</span><span class="text-emerald-200">${aItem ? aItem.name : 'Ninguna'}</span></div>
+                  ${aItem ? `<button data-unequip="armor" class="btn-unequip kl-btn px-2 py-0.5 text-sm">Quitar</button>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="md:col-span-6 kl-box-sm p-3 flex flex-col">
+              <div class="font-pixel text-[10px] text-amber-300 mb-2 border-b border-slate-700 pb-1">EQUIPO COMPATIBLE EN MOCHILA</div>
+              <div class="space-y-1.5 overflow-y-auto max-h-72 pr-1">
+                ${equipBag.length === 0 ? `<p class="text-slate-400 text-lg">No hay más equipo compatible en la mochila.</p>` :
+                  equipBag.map(e => {
+                    const it = ITEMS[e.id];
+                    return `
+                      <div class="flex items-center justify-between bg-slate-900/80 p-2 rounded border border-slate-700">
+                        <div><div class="text-lg text-slate-100">${it.name} <span class="text-xs text-slate-400">x${e.qty}</span></div><div class="text-sm text-emerald-300">${it.desc}</div></div>
+                        <button data-eq="${it.id}" class="btn-eq kl-btn px-3 py-1 text-base text-amber-200">Equipar</button>
+                      </div>
+                    `;
+                  }).join('')
+                }
+              </div>
+            </div>
+          </div>
+        `;
+
+        content.querySelectorAll('.btn-unequip').forEach(b => {
+          b.addEventListener('click', () => {
+            const slot = b.dataset.unequip;
+            if (hero.equip[slot]) { addItemToInventory(hero.equip[slot], 1); hero.equip[slot] = null; renderPauseMenu(); }
+          });
+        });
+
+        content.querySelectorAll('.btn-eq').forEach(b => {
+          b.addEventListener('click', () => {
+            const it = ITEMS[b.dataset.eq];
+            const idx = state.inventory.findIndex(x => x.id === it.id);
+            if (idx === -1) return;
+            state.inventory[idx].qty--;
+            if (state.inventory[idx].qty <= 0) state.inventory.splice(idx, 1);
+            if (hero.equip[it.slot]) addItemToInventory(hero.equip[it.slot], 1);
+            if (it.slot === 'weapon' && it.twoHanded && hero.equip.shield) { addItemToInventory(hero.equip.shield, 1); hero.equip.shield = null; }
+            if (it.slot === 'shield' && hero.equip.weapon && ITEMS[hero.equip.weapon].twoHanded) { addItemToInventory(hero.equip.weapon, 1); hero.equip.weapon = null; }
+            hero.equip[it.slot] = it.id;
+            renderPauseMenu();
+          });
+        });
+      } else if (state.menuTab === 'skills') {
+        content.innerHTML = `
+          <div class="font-pixel text-[10px] text-amber-300 mb-2">HABILIDADES DE ${hero.name.toUpperCase()}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${hero.skills.map(sid => {
+              const sk = SKILLS[sid];
+              return `<div class="kl-box-sm p-3"><div class="flex justify-between"><span class="text-xl text-amber-200 font-bold">${sk.name}</span><span class="text-sky-300">${sk.mp} PM</span></div><p class="text-slate-300 text-base mt-1">${sk.desc}</p></div>`;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.menuTab === 'items') {
+        const cons = state.inventory.filter(e => ITEMS[e.id]?.slot === 'consumable');
+        content.innerHTML = `
+          <div class="font-pixel text-[10px] text-amber-300 mb-2">USAR OBJETOS EN ${hero.name.toUpperCase()}</div>
+          <div class="space-y-2">
+            ${cons.length === 0 ? `<p class="text-slate-400 text-lg">Sin objetos consumibles.</p>` :
+              cons.map(e => {
+                const it = ITEMS[e.id];
+                return `<div class="kl-box-sm p-2.5 flex items-center justify-between"><div><div class="text-lg text-white">${it.name} <span class="text-amber-300">x${e.qty}</span></div><div class="text-base text-slate-300">${it.desc}</div></div><button data-u="${it.id}" class="btn-u kl-btn px-3 py-1 text-base">Usar</button></div>`;
+              }).join('')
+            }
+          </div>
+        `;
+        content.querySelectorAll('.btn-u').forEach(b => {
+          b.addEventListener('click', () => { useConsumableOnHero(b.dataset.u, hero); renderPauseMenu(); });
+        });
+      } else if (state.menuTab === 'crystals') {
+        content.innerHTML = `
+          <div class="font-pixel text-[10px] text-amber-300 mb-2">LOS 5 CRISTALES ELEMENTALES (${state.crystals.length}/5)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+            ${CRYSTALS_INFO.map(c => {
+              const has = state.crystals.includes(c.id);
+              return `
+                <div class="kl-box-sm p-3 flex items-center gap-3 ${has ? 'border-amber-400' : 'opacity-60'}">
+                  <span class="w-5 h-5 rounded border border-white shrink-0" style="background:${c.color}"></span>
+                  <div>
+                    <div class="text-lg font-bold text-white">${c.name}</div>
+                    <div class="text-sm text-slate-300">${c.templeName} • ${has ? '✔ Obtenido' : 'Pendiente'}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.menuTab === 'formation') {
+        content.innerHTML = `
+          <div class="font-pixel text-[10px] text-amber-300 mb-2">ORDEN DE FORMACIÓN</div>
+          <div class="space-y-2">
+            ${state.party.map((h, idx) => `
+              <div class="kl-box-sm p-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="font-pixel text-xs text-amber-300">#${idx + 1}</span>
+                  <div><div class="text-xl text-white">${h.name} <span class="text-sm text-slate-300">(${CLASSES[h.classId].name})</span></div></div>
+                </div>
+                <div class="flex gap-1.5">
+                  ${idx > 0 ? `<button data-sw="${idx - 1}" class="btn-sw kl-btn px-3 py-1 text-base">↑</button>` : ''}
+                  ${idx < 3 ? `<button data-sw="${idx}" class="btn-sw kl-btn px-3 py-1 text-base">↓</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        content.querySelectorAll('.btn-sw').forEach(b => {
+          b.addEventListener('click', () => {
+            const i = Number(b.dataset.sw);
+            [state.party[i], state.party[i + 1]] = [state.party[i + 1], state.party[i]];
+            renderPauseMenu();
+          });
+        });
+      } else if (state.menuTab === 'save') {
+        content.innerHTML = `
+          <div class="kl-box-sm p-4 text-center space-y-3 max-w-md mx-auto">
+            <div class="font-pixel text-xs text-amber-300">GUARDAR PROGRESO</div>
+            <button id="btn-do-save" class="kl-btn w-full py-2.5 text-lg text-amber-200 border-amber-400">💾 Guardar Partida</button>
+            <div id="save-msg" class="text-emerald-300 text-lg"></div>
+          </div>
+        `;
+        content.querySelector('#btn-do-save').addEventListener('click', () => {
+          saveGame();
+          content.querySelector('#save-msg').textContent = '✔ ¡Partida guardada!';
+        });
+      }
+    }
+
+    function useConsumableOnHero(itemId, hero) {
+      const idx = state.inventory.findIndex(x => x.id === itemId);
+      if (idx === -1) return;
+      if (itemId === 'pocion') hero.hp = Math.min(hero.maxHp, hero.hp + 65);
+      else if (itemId === 'pocion_mayor') hero.hp = Math.min(hero.maxHp, hero.hp + 165);
+      else if (itemId === 'eter') hero.mp = Math.min(hero.maxMp, hero.mp + 35);
+      else if (itemId === 'antidoto') {}
+      else if (itemId === 'pluma_fenix' && hero.hp <= 0) hero.hp = Math.max(1, Math.floor(hero.maxHp * 0.5));
+      state.inventory[idx].qty--;
+      if (state.inventory[idx].qty <= 0) state.inventory.splice(idx, 1);
+    }
+
+    function saveGame() {
+      const payload = {
+        party: state.party, gold: state.gold, crystals: state.crystals, inventory: state.inventory,
+        currentMapId: state.currentMapId, playerX: state.player.x, playerY: state.player.y
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      refreshTitleContinueBtn();
+    }
+
+    function loadGame() {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      try {
+        const d = JSON.parse(raw);
+        initWorldMaps();
+        state.party = d.party;
+        state.gold = d.gold;
+        state.crystals = d.crystals || [];
+        state.inventory = d.inventory;
+        enterMap(d.currentMapId || 'overworld', 16, 18);
+        state.player.x = d.playerX || state.player.x;
+        state.player.y = d.playerY || state.player.y;
+        setScreen('explore');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 11. CHRONO TRIGGER STYLE TURN-BASED COMBAT
+    // ----------------------------------------------------------------------------
+    function startBattle(enemyEntity, mapObj) {
+      state.flashAlpha = 1.0;
+
+      const enemies = enemyEntity.pack.map((key, idx) => {
+        const base = ENEMY_TYPES[key];
+        return {
+          uid: `e_${idx}`,
+          name: enemyEntity.pack.length > 1 ? `${base.name} ${String.fromCharCode(65 + idx)}` : base.name,
+          hp: base.hp, maxHp: base.hp, atk: base.atk, def: base.def, mag: base.mag, agi: base.agi,
+          exp: base.exp, gold: base.gold, color: base.color, shape: base.shape,
+          isBoss: !!base.isBoss, isFinalBoss: !!base.isFinalBoss, crystalId: base.crystalId || null,
+          buffs: {}, poison: 0, hitFlash: 0
+        };
+      });
+
+      const allies = state.party.map((h, idx) => ({
+        heroIndex: idx, hero: h, defending: false, buffs: {}, poison: 0, stepForward: 0, hitFlash: 0
+      }));
+
+      state.battle = {
+        sourceEnemy: enemyEntity,
+        sourceMap: mapObj,
+        enemies, allies,
+        turnQueue: [], activeActor: null,
+        phase: 'player_cmd', pendingAction: null,
+        targetType: 'enemy', selectedTargetIdx: 0,
+        floatingTexts: []
+      };
+
+      setScreen('battle'); // Automatically hides minimap!
+      buildTurnQueue();
+      nextBattleTurn();
+    }
+
+    function buildTurnQueue() {
+      const b = state.battle;
+      const q = [];
+      b.allies.forEach((a, i) => {
+        if (a.hero.hp > 0) q.push({ side: 'ally', idx: i, agi: getHeroStats(a.hero).agi + Math.random() * 4, label: a.hero.name });
+      });
+      b.enemies.forEach((e, i) => {
+        if (e.hp > 0) q.push({ side: 'enemy', idx: i, agi: e.agi + Math.random() * 4, label: e.name });
+      });
+      q.sort((a, z) => z.agi - a.agi);
+      b.turnQueue = q;
+    }
+
+    function nextBattleTurn() {
+      const b = state.battle;
+      if (!b) return;
+      if (b.enemies.every(e => e.hp <= 0)) { handleBattleVictory(); return; }
+      if (b.allies.every(a => a.hero.hp <= 0)) { handleBattleDefeat(); return; }
+      if (b.turnQueue.length === 0) buildTurnQueue();
+
+      const actor = b.turnQueue.shift();
+      if ((actor.side === 'ally' && b.allies[actor.idx].hero.hp <= 0) || (actor.side === 'enemy' && b.enemies[actor.idx].hp <= 0)) {
+        nextBattleTurn();
+        return;
+      }
+
+      b.activeActor = actor;
+      renderBattleHUD();
+
+      if (actor.side === 'ally') {
+        const ally = b.allies[actor.idx];
+        ally.defending = false;
+        tickStatuses(ally, true);
+        if (ally.hero.hp <= 0) { setTimeout(nextBattleTurn, 500); return; }
+        b.phase = 'player_cmd';
+        b.pendingAction = null;
+        document.getElementById('battle-message').textContent = `Turno de ${ally.hero.name} (${CLASSES[ally.hero.classId].name})`;
+        showBattleMainCommands();
+        renderBattleHUD();
+      } else {
+        b.phase = 'animating';
+        hideBattleCommands();
+        const enemy = b.enemies[actor.idx];
+        tickStatuses(enemy, false);
+        if (enemy.hp <= 0) { setTimeout(nextBattleTurn, 500); return; }
+        document.getElementById('battle-message').textContent = `${enemy.name} actúa...`;
+        setTimeout(() => executeEnemyTurn(enemy), 650);
+      }
+    }
+
+    function tickStatuses(unit, isAlly) {
+      if (unit.poison > 0) {
+        unit.poison--;
+        const maxHp = isAlly ? unit.hero.maxHp : unit.maxHp;
+        const dmg = Math.max(4, Math.floor(maxHp * 0.1));
+        if (isAlly) unit.hero.hp = Math.max(0, unit.hero.hp - dmg);
+        else unit.hp = Math.max(0, unit.hp - dmg);
+        spawnBattleFloat(unit, `-${dmg} Veneno`, '#c084fc');
+      }
+      if (unit.buffs.atk > 0) unit.buffs.atk--;
+      if (unit.buffs.def > 0) unit.buffs.def--;
+      if (unit.buffs.debuffAtk > 0) unit.buffs.debuffAtk--;
+      if (unit.buffs.debuffDef > 0) unit.buffs.debuffDef--;
+    }
+
+    function executeEnemyTurn(enemy) {
+      const b = state.battle;
+      const alive = b.allies.filter(a => a.hero.hp > 0);
+      if (!alive.length) { nextBattleTurn(); return; }
+
+      const weighted = [];
+      alive.forEach(a => {
+        const w = a.heroIndex < 2 ? 3 : 1;
+        for (let i = 0; i < w; i++) weighted.push(a);
+      });
+      const target = weighted[Math.floor(Math.random() * weighted.length)];
+      const st = getHeroStats(target.hero);
+
+      const effAtk = enemy.atk * (enemy.buffs.debuffAtk > 0 ? 0.72 : 1);
+      const effDef = st.def * (target.buffs.def > 0 ? 1.45 : 1) * (target.buffs.debuffDef > 0 ? 0.72 : 1);
+      let dmg = Math.max(2, Math.round(effAtk * (0.9 + Math.random() * 0.25) - effDef * 0.45));
+      if (target.defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
+
+      target.hero.hp = Math.max(0, target.hero.hp - dmg);
+      target.hitFlash = 0.35;
+      spawnBattleFloat(target, `-${dmg}`, '#ef4444');
+      document.getElementById('battle-message').textContent = `${enemy.name} golpea a ${target.hero.name} (-${dmg} PV).`;
+      renderBattleHUD();
+      setTimeout(nextBattleTurn, 850);
+    }
+
+    document.querySelectorAll('#battle-main-cmds button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.battle?.phase !== 'player_cmd') return;
+        const cmd = btn.dataset.cmd;
+        const ally = state.battle.allies[state.battle.activeActor.idx];
+
+        if (cmd === 'attack') {
+          state.battle.pendingAction = { type: 'attack' };
+          beginTargetSelection('enemy');
+        } else if (cmd === 'skills') {
+          openBattleSkillsSubmenu(ally);
+        } else if (cmd === 'items') {
+          openBattleItemsSubmenu();
+        } else if (cmd === 'defend') {
+          ally.defending = true;
+          state.battle.phase = 'animating';
+          document.getElementById('battle-message').textContent = `${ally.hero.name} se defiende.`;
+          setTimeout(nextBattleTurn, 600);
+        } else if (cmd === 'flee') {
+          if (state.battle.enemies.some(e => e.isBoss)) {
+            document.getElementById('battle-message').textContent = '¡No puedes huir de un Jefe!';
+            return;
+          }
+          if (Math.random() < 0.75) {
+            document.getElementById('battle-message').textContent = '¡Huida exitosa!';
+            setTimeout(() => endBattle(), 600);
+          } else {
+            state.battle.phase = 'animating';
+            document.getElementById('battle-message').textContent = '¡No lograron escapar!';
+            setTimeout(nextBattleTurn, 650);
+          }
+        }
+      });
+    });
+
+    function showBattleMainCommands() {
+      document.getElementById('battle-command-box').classList.remove('opacity-40', 'pointer-events-none');
+      document.getElementById('battle-main-cmds').classList.remove('hidden');
+      document.getElementById('battle-sub-list').classList.add('hidden');
+      document.getElementById('battle-submenu-title').textContent = 'Comandos';
+      document.getElementById('battle-target-hint').classList.add('hidden');
+    }
+
+    function hideBattleCommands() {
+      document.getElementById('battle-command-box').classList.add('opacity-40', 'pointer-events-none');
+      document.getElementById('battle-target-hint').classList.add('hidden');
+    }
+
+    function openBattleSkillsSubmenu(ally) {
+      const main = document.getElementById('battle-main-cmds');
+      const sub = document.getElementById('battle-sub-list');
+      main.classList.add('hidden');
+      sub.classList.remove('hidden');
+      sub.classList.add('flex');
+      document.getElementById('battle-submenu-title').textContent = 'Habilidades';
+
+      sub.innerHTML = `
+        <button id="btn-sub-back" class="kl-btn px-2 py-1 text-left text-base text-amber-300">← Volver</button>
+        ${ally.hero.skills.map(sid => {
+          const sk = SKILLS[sid];
+          return `
+            <button data-sid="${sid}" ${ally.hero.mp < sk.mp ? 'disabled' : ''} class="btn-pick-sk kl-btn px-2.5 py-1.5 text-left flex justify-between items-center">
+              <div><div class="text-lg text-white leading-none">${sk.name}</div><div class="text-xs text-slate-300">${sk.desc}</div></div>
+              <span class="text-sky-300 text-base ml-2">${sk.mp} PM</span>
+            </button>
+          `;
+        }).join('')}
+      `;
+
+      sub.querySelector('#btn-sub-back').addEventListener('click', showBattleMainCommands);
+      sub.querySelectorAll('.btn-pick-sk').forEach(b => {
+        b.addEventListener('click', () => {
+          const sk = SKILLS[b.dataset.sid];
+          state.battle.pendingAction = { type: 'skill', skill: sk };
+          if (sk.target === 'self' || sk.target === 'all_enemies' || sk.target === 'all_allies') executePlayerAction(0);
+          else if (sk.target === 'ally') beginTargetSelection('ally');
+          else beginTargetSelection('enemy');
+        });
+      });
+    }
+
+    function openBattleItemsSubmenu() {
+      const main = document.getElementById('battle-main-cmds');
+      const sub = document.getElementById('battle-sub-list');
+      main.classList.add('hidden');
+      sub.classList.remove('hidden');
+      sub.classList.add('flex');
+      document.getElementById('battle-submenu-title').textContent = 'Objetos';
+
+      const cons = state.inventory.filter(e => ITEMS[e.id]?.slot === 'consumable');
+      sub.innerHTML = `
+        <button id="btn-sub-back" class="kl-btn px-2 py-1 text-left text-base text-amber-300">← Volver</button>
+        ${cons.length === 0 ? `<div class="text-slate-400 text-base p-2">Mochila vacía.</div>` :
+          cons.map(e => {
+            const it = ITEMS[e.id];
+            return `<button data-iid="${it.id}" class="btn-pick-it kl-btn px-2.5 py-1.5 text-left flex justify-between items-center"><div><div class="text-lg text-white leading-none">${it.name}</div><div class="text-xs text-slate-300">${it.desc}</div></div><span class="text-amber-300">x${e.qty}</span></button>`;
+          }).join('')
+        }
+      `;
+      sub.querySelector('#btn-sub-back').addEventListener('click', showBattleMainCommands);
+      sub.querySelectorAll('.btn-pick-it').forEach(b => {
+        b.addEventListener('click', () => {
+          state.battle.pendingAction = { type: 'item', itemId: b.dataset.iid };
+          beginTargetSelection('ally');
+        });
+      });
+    }
+
+    function beginTargetSelection(type) {
+      const b = state.battle;
+      b.phase = 'select_target';
+      b.targetType = type;
+      if (type === 'enemy') {
+        b.selectedTargetIdx = b.enemies.findIndex(e => e.hp > 0);
+        document.getElementById('battle-target-text').textContent = `Objetivo: ${b.enemies[b.selectedTargetIdx].name}`;
+      } else {
+        b.selectedTargetIdx = 0;
+        document.getElementById('battle-target-text').textContent = `Aliado: ${b.allies[0].hero.name}`;
+      }
+      document.getElementById('battle-target-hint').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-battle-cancel-target').addEventListener('click', () => {
+      if (state.battle?.phase === 'select_target') { state.battle.phase = 'player_cmd'; showBattleMainCommands(); }
+    });
+
+    function handleBattleKeydown(code) {
+      const b = state.battle;
+      if (!b || b.phase !== 'select_target') return;
+      const pool = b.targetType === 'enemy' ? b.enemies : b.allies;
+      if (code === 'ArrowUp' || code === 'ArrowLeft' || code === 'KeyW' || code === 'KeyA') {
+        for (let step = 1; step <= pool.length; step++) {
+          const idx = (b.selectedTargetIdx - step + pool.length) % pool.length;
+          if (b.targetType === 'ally' || pool[idx].hp > 0) { b.selectedTargetIdx = idx; break; }
+        }
+      } else if (code === 'ArrowDown' || code === 'ArrowRight' || code === 'KeyS' || code === 'KeyD') {
+        for (let step = 1; step <= pool.length; step++) {
+          const idx = (b.selectedTargetIdx + step) % pool.length;
+          if (b.targetType === 'ally' || pool[idx].hp > 0) { b.selectedTargetIdx = idx; break; }
+        }
+      } else if (code === 'Enter' || code === 'Space' || code === 'KeyZ') {
+        executePlayerAction(b.selectedTargetIdx);
+        return;
+      } else if (code === 'Escape' || code === 'KeyX') {
+        b.phase = 'player_cmd';
+        showBattleMainCommands();
+        return;
+      }
+      document.getElementById('battle-target-text').textContent =
+        b.targetType === 'enemy' ? `Objetivo: ${b.enemies[b.selectedTargetIdx].name}` : `Aliado: ${b.allies[b.selectedTargetIdx].hero.name}`;
+    }
+
+    canvas.addEventListener('click', e => {
+      if (state.screen !== 'battle' || state.battle?.phase !== 'select_target') return;
+      const rect = canvas.getBoundingClientRect();
+      const cx = e.clientX - rect.left;
+      const cy = e.clientY - rect.top;
+      const b = state.battle;
+      if (b.targetType === 'enemy') {
+        b.enemies.forEach((en, idx) => {
+          if (en.hp <= 0) return;
+          const pos = getBattleEnemyPos(idx, b.enemies.length, rect.width, rect.height);
+          if (Math.hypot(cx - pos.x, cy - (pos.y - 20)) < 50) executePlayerAction(idx);
+        });
+      } else {
+        b.allies.forEach((al, idx) => {
+          const pos = getBattleAllyPos(idx, rect.width, rect.height);
+          if (Math.hypot(cx - pos.x, cy - (pos.y - 20)) < 46) executePlayerAction(idx);
+        });
+      }
+    });
+
+    function executePlayerAction(targetIdx) {
+      const b = state.battle;
+      const ally = b.allies[b.activeActor.idx];
+      const stats = getHeroStats(ally.hero);
+      const act = b.pendingAction;
+      b.phase = 'animating';
+      hideBattleCommands();
+      ally.stepForward = 24;
+      const atkMult = ally.buffs.atk > 0 ? 1.4 : 1;
+
+      if (act.type === 'attack') {
+        const target = b.enemies[targetIdx];
+        const effDef = target.def * (target.buffs.debuffDef > 0 ? 0.7 : 1);
+        const dmg = Math.max(3, Math.round(stats.atk * atkMult * (0.95 + Math.random() * 0.25) - effDef * 0.45));
+        target.hp = Math.max(0, target.hp - dmg);
+        target.hitFlash = 0.35;
+        spawnBattleFloat(target, `-${dmg}`, '#fbbf24');
+        document.getElementById('battle-message').textContent = `${ally.hero.name} ataca a ${target.name} (-${dmg}).`;
+      } else if (act.type === 'skill') {
+        const sk = act.skill;
+        ally.hero.mp = Math.max(0, ally.hero.mp - sk.mp);
+        document.getElementById('battle-message').textContent = `${ally.hero.name} usa ${sk.name}!`;
+
+        if (sk.effect === 'dark_pact') {
+          const sac = Math.max(1, Math.floor(ally.hero.maxHp * 0.2));
+          const rec = Math.floor(ally.hero.maxMp * 0.45);
+          ally.hero.hp = Math.max(1, ally.hero.hp - sac);
+          ally.hero.mp = Math.min(ally.hero.maxMp, ally.hero.mp + rec);
+          spawnBattleFloat(ally, `-${sac} PV / +${rec} PM`, '#c084fc');
+        } else if (sk.target === 'self') {
+          if (sk.effect === 'buff_atk') ally.buffs.atk = 3;
+          if (sk.effect === 'buff_def') ally.buffs.def = 3;
+          if (sk.effect === 'buff_all') { ally.buffs.atk = 3; ally.buffs.def = 3; }
+          spawnBattleFloat(ally, '¡Potenciado!', '#38bdf8');
+        } else if (sk.target === 'all_allies') {
+          b.allies.forEach(a => {
+            if (a.hero.hp <= 0) return;
+            if (sk.heal) {
+              const v = Math.round(stats.mag * sk.power + 16);
+              a.hero.hp = Math.min(a.hero.maxHp, a.hero.hp + v);
+              spawnBattleFloat(a, `+${v}`, '#4ade80');
+            }
+            if (sk.effect === 'buff_atk') a.buffs.atk = 3;
+            if (sk.effect === 'buff_def') a.buffs.def = 3;
+            if (sk.effect === 'buff_all') { a.buffs.atk = 3; a.buffs.def = 3; }
+            if (!sk.heal) spawnBattleFloat(a, '¡Bendición!', '#fde047');
+          });
+        } else if (sk.target === 'ally') {
+          const tAlly = b.allies[targetIdx];
+          if (sk.revive && tAlly.hero.hp <= 0) {
+            tAlly.hero.hp = Math.max(1, Math.floor(tAlly.hero.maxHp * 0.5));
+            spawnBattleFloat(tAlly, '¡Revivido!', '#fde047');
+          } else if (sk.heal) {
+            const v = Math.round(stats.mag * sk.power + 24);
+            tAlly.hero.hp = Math.min(tAlly.hero.maxHp, tAlly.hero.hp + v);
+            spawnBattleFloat(tAlly, `+${v}`, '#4ade80');
+          }
+          if (sk.effect === 'buff_def') { tAlly.buffs.def = 3; spawnBattleFloat(tAlly, '+DEF', '#38bdf8'); }
+        } else if (sk.target === 'all_enemies') {
+          b.enemies.forEach(en => {
+            if (en.hp <= 0) return;
+            const baseStat = stats[sk.stat] || stats.mag;
+            const mult = sk.stat === 'atk' ? atkMult : 1;
+            const dmg = Math.max(4, Math.round(baseStat * mult * sk.power * (0.95 + Math.random() * 0.2) - en.def * 0.35));
+            en.hp = Math.max(0, en.hp - dmg);
+            en.hitFlash = 0.35;
+            if (sk.effect === 'debuff_atk') en.buffs.debuffAtk = 3;
+            spawnBattleFloat(en, `-${dmg}`, '#38bdf8');
+          });
+        } else {
+          const en = b.enemies[targetIdx];
+          const baseStat = stats[sk.stat] || stats.mag;
+          const mult = sk.stat === 'atk' ? atkMult : 1;
+          const dmg = Math.max(5, Math.round(baseStat * mult * sk.power * (0.95 + Math.random() * 0.25) - en.def * 0.35));
+          en.hp = Math.max(0, en.hp - dmg);
+          en.hitFlash = 0.35;
+          spawnBattleFloat(en, `-${dmg}`, '#38bdf8');
+          if (sk.drain) {
+            const h = Math.max(5, Math.floor(dmg * 0.55));
+            ally.hero.hp = Math.min(ally.hero.maxHp, ally.hero.hp + h);
+            spawnBattleFloat(ally, `+${h}`, '#4ade80');
+          }
+          if (sk.effect === 'poison') en.poison = 3;
+          if (sk.effect === 'debuff_atk') en.buffs.debuffAtk = 3;
+          if (sk.effect === 'debuff_def') en.buffs.debuffDef = 3;
+        }
+      } else if (act.type === 'item') {
+        const tAlly = b.allies[targetIdx];
+        useConsumableOnHero(act.itemId, tAlly.hero);
+        document.getElementById('battle-message').textContent = `${ally.hero.name} usa ${ITEMS[act.itemId].name}.`;
+        spawnBattleFloat(tAlly, '¡Objeto!', '#4ade80');
+      }
+
+      renderBattleHUD();
+      setTimeout(() => { ally.stepForward = 0; nextBattleTurn(); }, 850);
+    }
+
+    function spawnBattleFloat(unit, text, color) {
+      if (!state.battle) return;
+      state.battle.floatingTexts.push({ unit, text, color, life: 1.1, offsetY: 0 });
+    }
+
+    function handleBattleVictory() {
+      const b = state.battle;
+      b.phase = 'victory';
+      b.sourceEnemy.defeated = true;
+
+      const totalExp = b.enemies.reduce((s, e) => s + e.exp, 0);
+      const totalGold = b.enemies.reduce((s, e) => s + e.gold, 0);
+      state.gold += totalGold;
+
+      let notes = [];
+      b.enemies.forEach(en => {
+        if (en.crystalId && !state.crystals.includes(en.crystalId)) {
+          state.crystals.push(en.crystalId);
+          const ci = CRYSTALS_INFO.find(x => x.id === en.crystalId);
+          notes.push(`💎 ¡Obtuviste ${ci.name}! (${state.crystals.length}/5)`);
+        }
+      });
+
+      const wonFinalBoss = b.enemies.some(e => e.isFinalBoss);
+
+      state.party.forEach(h => {
+        if (h.hp <= 0) h.hp = 1;
+        h.exp += totalExp;
+        while (h.exp >= h.nextExp) {
+          h.exp -= h.nextExp;
+          h.level++;
+          h.nextExp = Math.round(h.nextExp * 1.45);
+          const g = CLASSES[h.classId].growth;
+          h.maxHp += g.maxHp; h.maxMp += g.maxMp;
+          h.baseAtk += g.atk; h.baseDef += g.def; h.baseMag += g.mag; h.baseAgi += g.agi;
+          h.hp = h.maxHp; h.mp = h.maxMp;
+          notes.push(`¡${h.name} sube a Nv.${h.level}!`);
+        }
+      });
+
+      document.getElementById('battle-message').textContent = `¡Victoria! +${totalGold} G • +${totalExp} EXP. ${notes.join(' ')}`;
+      renderBattleHUD();
+
+      setTimeout(() => {
+        endBattle();
+        if (wonFinalBoss) {
+          openDialog('¡VICTORIA EN KINGDOM LOST!', [
+            '¡DAEDRA, el Caballero Oscuro, ha sido derrotado! La luz de los 5 Cristales purifica el reino.',
+            'Puedes seguir explorando el mundo o comenzar una nueva aventura cuando gustes.'
+          ]);
+        }
+      }, 1800);
+    }
+
+    function handleBattleDefeat() {
+      state.battle.phase = 'defeat';
+      document.getElementById('battle-message').textContent = 'El grupo cayó... Volviendo a Eldoria.';
+      setTimeout(() => {
+        state.party.forEach(h => { h.hp = h.maxHp; h.mp = h.maxMp; });
+        endBattle();
+        enterMap('eldoria', 16, 18);
+      }, 1500);
+    }
+
+    function endBattle() {
+      state.battle = null;
+      state.player.invulnTimer = 2.0;
+      state.flashAlpha = 0.7;
+      setScreen('explore');
+    }
+
+    function renderBattleHUD() {
+      const b = state.battle;
+      if (!b) return;
+      const queueEl = document.getElementById('battle-turn-order');
+      const badges = [];
+      if (b.activeActor) badges.push(`<span class="px-2 py-0.5 rounded bg-amber-500/30 border border-amber-400 text-amber-200 font-bold">▶ ${b.activeActor.label}</span>`);
+      b.turnQueue.slice(0, 4).forEach(t => badges.push(`<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${t.label}</span>`));
+      queueEl.innerHTML = badges.join('');
+
+      if (b.activeActor?.side === 'ally') {
+        document.getElementById('battle-active-hero-name').textContent = `TURNO: ${b.allies[b.activeActor.idx].hero.name.toUpperCase()}`;
+      }
+
+      document.getElementById('battle-party-rows').innerHTML = b.allies.map((a, idx) => {
+        const h = a.hero;
+        const cur = b.activeActor?.side === 'ally' && b.activeActor.idx === idx;
+        const hpPct = Math.max(0, Math.min(100, (h.hp / h.maxHp) * 100));
+        const mpPct = Math.max(0, Math.min(100, (h.mp / h.maxMp) * 100));
+        const st = [];
+        if (h.hp <= 0) st.push('<span class="text-red-400">KO</span>');
+        if (a.defending) st.push('<span class="text-sky-300">DEF</span>');
+        if (a.buffs.atk > 0) st.push('<span class="text-amber-300">ATQ↑</span>');
+        if (a.buffs.def > 0) st.push('<span class="text-emerald-300">DEF↑</span>');
+        if (a.poison > 0) st.push('<span class="text-purple-400">VEN</span>');
+
+        return `
+          <div class="grid grid-cols-4 items-center px-2 py-1 rounded ${cur ? 'bg-amber-500/20 border border-amber-400' : 'bg-slate-900/60 border border-slate-800'} text-base sm:text-lg">
+            <div class="flex items-center gap-1.5 truncate">
+              ${cur ? '<span class="text-amber-300 pulse-arrow">▶</span>' : ''}
+              <span class="${h.hp <= 0 ? 'text-red-400 line-through' : 'text-white'} font-bold truncate">${h.name}</span>
+            </div>
+            <div class="text-right">
+              <div class="text-emerald-300 leading-none">${h.hp}/${h.maxHp}</div>
+              <div class="w-full h-1.5 bg-slate-800 rounded overflow-hidden mt-0.5"><div class="h-full bg-emerald-400" style="width:${hpPct}%"></div></div>
+            </div>
+            <div class="text-right pl-2">
+              <div class="text-sky-300 leading-none">${h.mp}/${h.maxMp}</div>
+              <div class="w-full h-1.5 bg-slate-800 rounded overflow-hidden mt-0.5"><div class="h-full bg-sky-400" style="width:${mpPct}%"></div></div>
+            </div>
+            <div class="text-right text-xs sm:text-sm">${st.length ? st.join(' ') : '<span class="text-slate-400">OK</span>'}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ----------------------------------------------------------------------------
+    // 12. CANVAS RENDERING & MAIN LOOP
+    // ----------------------------------------------------------------------------
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      ctx.imageSmoothingEnabled = false;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function getBattleEnemyPos(idx, total, W, H) {
+      return { x: W * 0.27 + (idx % 2) * 46, y: H * 0.34 + idx * Math.min(78, (H * 0.42) / Math.max(1, total)) };
+    }
+
+    function getBattleAllyPos(idx, W, H) {
+      return { x: W * 0.72 + (idx % 2) * 26, y: H * 0.30 + idx * 54 };
+    }
+
+    function renderTitleBackground(t) {
+      const W = canvas.width, H = canvas.height;
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#070b20');
+      g.addColorStop(0.55, '#1b2959');
+      g.addColorStop(1, '#0d152b');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#fef08a';
+      for (let i = 0; i < 40; i++) {
+        ctx.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(t * 2 + i));
+        ctx.fillRect((i * 197) % W, (i * 89) % (H * 0.55), 2, 2);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.72);
+      ctx.lineTo(W * 0.24, H * 0.45);
+      ctx.lineTo(W * 0.5, H * 0.68);
+      ctx.lineTo(W * 0.76, H * 0.4);
+      ctx.lineTo(W, H * 0.66);
+      ctx.lineTo(W, H); ctx.lineTo(0, H);
+      ctx.fill();
+
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(0, H * 0.72, W, H * 0.28);
+
+      ['guerrero', 'clerigo', 'picaro', 'mago'].forEach((cid, i) => {
+        const cls = CLASSES[cid];
+        drawTinyRpgCharacter(ctx, W * 0.38 + i * 44, H * 0.74, cid, 'down', Math.floor(t * 2) % 2, 1.55, {
+          weapon: cls.defaultWeapon, shield: cls.defaultShield, armor: cls.defaultArmor
+        });
+      });
+    }
+
+    function renderExplorationScene() {
+      const map = state.maps[state.currentMapId];
+      if (!map) return;
+      const W = canvas.width, H = canvas.height;
+      ctx.fillStyle = '#060a17';
+      ctx.fillRect(0, 0, W, H);
+
+      const zoom = map.isOverworld ? (W < 640 ? 1.15 : 1.45) : (W < 640 ? 1.55 : 1.9);
+      const viewW = W / zoom, viewH = H / zoom;
+      const mapPxW = map.width * TILE_SIZE, mapPxH = map.height * TILE_SIZE;
+
+      let camX = mapPxW <= viewW ? -(viewW - mapPxW) / 2 : Math.max(0, Math.min(mapPxW - viewW, state.player.x - viewW / 2));
+      let camY = mapPxH <= viewH ? -(viewH - mapPxH) / 2 : Math.max(0, Math.min(mapPxH - viewH, state.player.y - viewH / 2));
+
+      ctx.save();
+      ctx.scale(zoom, zoom);
+      ctx.translate(-Math.round(camX), -Math.round(camY));
+
+      const c0 = Math.max(0, Math.floor(camX / TILE_SIZE));
+      const c1 = Math.min(map.width - 1, Math.ceil((camX + viewW) / TILE_SIZE));
+      const r0 = Math.max(0, Math.floor(camY / TILE_SIZE));
+      const r1 = Math.min(map.height - 1, Math.ceil((camY + viewH) / TILE_SIZE));
+
+      for (let y = r0; y <= r1; y++) {
+        for (let x = c0; x <= c1; x++) {
+          drawRichTile(ctx, map.tiles[y][x], x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, map.isOverworld);
+        }
+      }
+
+      for (const p of map.portals) {
+        const px = p.x * TILE_SIZE, py = p.y * TILE_SIZE;
+        ctx.fillStyle = p.color || '#38bdf8';
+        ctx.globalAlpha = 0.35 + 0.25 * Math.sin(performance.now() * 0.005);
+        ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        ctx.globalAlpha = 1;
+        ctx.font = '18px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.symbol, px + 16, py + 22);
+        if (map.isOverworld) {
+          ctx.font = 'bold 11px VT323, monospace';
+          ctx.fillStyle = '#fef08a';
+          ctx.fillText(p.label, px + 16, py - 4);
+        }
+      }
+
+      for (const c of map.chests) {
+        const cx = c.x * TILE_SIZE + 6, cy = c.y * TILE_SIZE + 8;
+        ctx.fillStyle = c.opened ? '#475569' : '#b45309';
+        ctx.fillRect(cx, cy, 20, 16);
+        ctx.strokeStyle = c.opened ? '#94a3b8' : '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx, cy, 20, 16);
+      }
+
+      for (const npc of map.npcs) {
+        const nx = npc.x * TILE_SIZE + 16, ny = npc.y * TILE_SIZE + 26;
+        const clsId = npc.shopId === 'weapons' ? 'guerrero' : npc.shopId === 'armors' ? 'clerigo' : npc.shopId === 'skills' ? 'mago' : 'bardo';
+        drawTinyRpgCharacter(ctx, nx, ny, clsId, 'down', 0, 1.05, CLASSES[clsId]);
+        ctx.font = '14px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(npc.icon, nx, ny - 32);
+      }
+
+      for (const en of map.enemies) {
+        if (en.defeated) continue;
+        const ex = en.x * TILE_SIZE + 16, ey = en.y * TILE_SIZE + 26;
+        const base = ENEMY_TYPES[en.pack[0]];
+        drawBossOrMonsterSprite(ctx, ex, ey, base, base.isBoss || base.isMiniBoss ? 1.05 : 0.92);
+        if (en.alert) {
+          ctx.fillStyle = '#ef4444';
+          ctx.font = 'bold 15px "Press Start 2P", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('!', ex, ey - 34);
+        }
+      }
+
+      // Chrono Trigger follow-the-leader chain
+      for (let i = state.party.length - 1; i >= 0; i--) {
+        const hero = state.party[i];
+        let pos = { x: state.player.x, y: state.player.y, dir: state.player.dir };
+        if (i > 0) {
+          const idx = Math.min(state.player.trail.length - 1, i * 9);
+          if (idx >= 0 && state.player.trail[idx]) pos = state.player.trail[idx];
+        }
+        const frame = state.player.moving ? Math.floor(state.player.animTimer + i) % 4 : 0;
+        drawTinyRpgCharacter(ctx, pos.x, pos.y + 8, hero.classId, pos.dir, frame, map.isOverworld ? 0.95 : 1.08, hero.equip);
+      }
+
+      ctx.restore();
+    }
+
+    function renderBattleScene(dt) {
+      const b = state.battle;
+      if (!b) return;
+      const W = canvas.width, H = canvas.height;
+
+      const g = ctx.createLinearGradient(0, 0, 0, H * 0.65);
+      if (state.currentMapId === 'citadel_daedra') { g.addColorStop(0, '#1e0b36'); g.addColorStop(1, '#4c1d95'); }
+      else if (state.currentMapId.startsWith('temple_') || state.currentMapId.startsWith('dungeon_')) { g.addColorStop(0, '#0f213a'); g.addColorStop(1, '#1e3a5f'); }
+      else { g.addColorStop(0, '#064e3b'); g.addColorStop(1, '#047857'); }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = state.currentMapId === 'citadel_daedra' ? '#2e1065' : state.currentMapId.startsWith('temple_') || state.currentMapId.startsWith('dungeon_') ? '#162b47' : '#15803d';
+      ctx.fillRect(0, H * 0.25, W, H * 0.75);
+
+      b.enemies.forEach((en, idx) => {
+        if (en.hp <= 0) return;
+        const pos = getBattleEnemyPos(idx, b.enemies.length, W, H);
+        if (en.hitFlash > 0) { en.hitFlash -= dt; if (Math.floor(en.hitFlash * 25) % 2 === 0) return; }
+        drawBossOrMonsterSprite(ctx, pos.x, pos.y, en, en.isFinalBoss ? 2.1 : en.isBoss ? 1.8 : 1.45);
+
+        ctx.font = 'bold 15px VT323, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(en.name, pos.x, pos.y + 18);
+
+        const barW = 58;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(pos.x - barW / 2, pos.y + 22, barW, 5);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(pos.x - barW / 2, pos.y + 22, barW * (en.hp / en.maxHp), 5);
+
+        if (b.phase === 'select_target' && b.targetType === 'enemy' && b.selectedTargetIdx === idx) {
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 18px "Press Start 2P", monospace';
+          ctx.fillText('▼', pos.x, pos.y - (en.isBoss ? 68 : 46) + Math.sin(performance.now() * 0.01) * 4);
+        }
+      });
+
+      b.allies.forEach((al, idx) => {
+        const pos = getBattleAllyPos(idx, W, H);
+        const dx = pos.x - al.stepForward;
+        if (al.hitFlash > 0) { al.hitFlash -= dt; if (Math.floor(al.hitFlash * 25) % 2 === 0) return; }
+        const cur = b.activeActor?.side === 'ally' && b.activeActor.idx === idx;
+        if (cur) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+          ctx.beginPath();
+          ctx.ellipse(dx, pos.y + 3, 18, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        drawTinyRpgCharacter(ctx, dx, pos.y, al.hero.classId, 'left', cur ? Math.floor(performance.now() * 0.006) % 2 : 0, 1.38, al.hero.equip);
+
+        if (b.phase === 'select_target' && b.targetType === 'ally' && b.selectedTargetIdx === idx) {
+          ctx.fillStyle = '#4ade80';
+          ctx.font = 'bold 18px "Press Start 2P", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('▼', dx, pos.y - 46 + Math.sin(performance.now() * 0.01) * 4);
+        }
+      });
+
+      for (let i = b.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = b.floatingTexts[i];
+        ft.life -= dt;
+        ft.offsetY += 28 * dt;
+        if (ft.life <= 0) { b.floatingTexts.splice(i, 1); continue; }
+        const pos = ft.unit.hero ? getBattleAllyPos(b.allies.indexOf(ft.unit), W, H) : getBattleEnemyPos(b.enemies.indexOf(ft.unit), b.enemies.length, W, H);
+        ctx.font = 'bold 24px VT323, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText(ft.text, pos.x + 2, pos.y - 34 - ft.offsetY + 2);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, pos.x, pos.y - 34 - ft.offsetY);
+      }
+    }
+
+    let lastTime = performance.now();
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (state.screen === 'title' || state.screen === 'party') {
+        renderTitleBackground(now * 0.001);
+      } else if (state.screen === 'explore') {
+        updateExploration(dt);
+        renderExplorationScene();
+        renderMinimap();
+      } else if (state.screen === 'battle') {
+        renderBattleScene(dt);
+      }
+
+      if (state.flashAlpha > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${state.flashAlpha})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.2);
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      refreshTitleContinueBtn();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
