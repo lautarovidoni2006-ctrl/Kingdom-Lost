@@ -197,6 +197,19 @@
       color: #fde68a !important;
       box-shadow: inset 2px 2px 0 rgba(254, 240, 138, 0.3), 0 3px 0 #080605 !important;
     }
+
+    /* Mobile bottom lift for buttons & modals */
+    @media (max-width: 767px) {
+      .mobile-lift-bottom {
+        padding-bottom: 5.5rem !important;
+      }
+      .mobile-lift-dialog {
+        bottom: 9.5rem !important;
+      }
+      .mobile-lift-title-card {
+        margin-bottom: 4.5rem !important;
+      }
+    }
   </style>
 </head>
 <body class="w-screen h-screen overflow-hidden relative select-none">
@@ -208,7 +221,7 @@
     <!-- ===================================================================== -->
     <!-- 1. TITLE SCREEN                                                       -->
     <!-- ===================================================================== -->
-    <div id="screen-title" class="absolute inset-0 flex flex-col items-center justify-between py-6 sm:py-10 px-4 z-30 bg-gradient-to-b from-black/55 via-black/25 to-black/85">
+    <div id="screen-title" class="mobile-lift-bottom absolute inset-0 flex flex-col items-center justify-between py-6 sm:py-10 px-4 z-30 bg-gradient-to-b from-black/55 via-black/25 to-black/85">
       <div class="text-center mt-2 sm:mt-5 float-slow">
         <div class="inline-block px-3.5 py-1 mb-2.5 bg-amber-950/85 border-2 border-amber-500/60 text-amber-300 text-xs sm:text-sm font-pixel tracking-wider">
           TOP-DOWN PIXEL RPG • FANTASÍA MEDIEVAL OSCURA
@@ -221,7 +234,7 @@
         </p>
       </div>
 
-      <div class="kl-box p-5 sm:p-6 w-full max-w-md flex flex-col gap-3 items-center mb-2 sm:mb-6">
+      <div class="mobile-lift-title-card kl-box p-5 sm:p-6 w-full max-w-md flex flex-col gap-3 items-center mb-2 sm:mb-6">
         <button id="btn-title-play" class="kl-btn w-full py-3.5 px-6 font-pixel text-base sm:text-lg text-amber-300 border-amber-400 flex items-center justify-center gap-3">
           <span>▶</span> <span>JUGAR</span>
         </button>
@@ -238,7 +251,7 @@
     <!-- ===================================================================== -->
     <!-- 2. PARTY CREATION SCREEN (4 HEROES, 10 CLASSES, EDITABLE NAMES)       -->
     <!-- ===================================================================== -->
-    <div id="screen-party" class="hidden absolute inset-0 z-30 bg-[#080c0a]/92 flex flex-col p-2 sm:p-4 overflow-hidden">
+    <div id="screen-party" class="mobile-lift-bottom hidden absolute inset-0 z-30 bg-[#080c0a]/92 flex flex-col p-2 sm:p-4 overflow-hidden">
       <div class="kl-box-sm px-3 py-2 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div>
           <h2 class="font-medieval font-bold text-base sm:text-xl text-amber-300 tracking-wide">CONSEJO DE LOS 4 AVENTUREROS</h2>
@@ -265,16 +278,16 @@
     <!-- ===================================================================== -->
     <!-- 3. PROLOGUE MODAL (DARK KNIGHT DAEDRA & THE 5 CRYSTALS)              -->
     <!-- ===================================================================== -->
-    <div id="modal-prologue" class="hidden absolute inset-0 z-40 bg-black/85 flex items-center justify-center p-3 sm:p-6">
-      <div class="kl-box w-full max-w-2xl p-5 sm:p-7 flex flex-col gap-4">
+    <div id="modal-prologue" class="mobile-lift-bottom hidden absolute inset-0 z-40 bg-black/85 flex items-center justify-center p-3 sm:p-6">
+      <div class="kl-box w-full max-w-2xl p-5 sm:p-7 flex flex-col gap-4 mb-6 md:mb-0">
         <div class="flex items-center justify-between border-b-2 border-amber-900/70 pb-2.5">
           <span class="font-medieval font-bold text-sm sm:text-lg text-amber-300 tracking-wide">CRÓNICA OSCURA • EL REINADO DE DAEDRA</span>
           <span id="prologue-step-indicator" class="text-stone-400 text-lg">1 / 3</span>
         </div>
         <div id="prologue-text" class="kl-inset p-4 text-xl sm:text-2xl text-stone-100 leading-relaxed min-h-[128px]"></div>
-        <div class="flex justify-between items-center pt-1">
-          <button id="btn-prologue-skip" class="kl-btn px-3.5 py-1.5 text-base sm:text-lg text-stone-300">Saltar prólogo</button>
-          <button id="btn-prologue-next" class="kl-btn px-5 py-2 font-pixel text-xs text-amber-300 border-amber-400">SIGUIENTE ▶</button>
+        <div class="flex justify-between items-center pt-1 pb-1">
+          <button id="btn-prologue-skip" class="kl-btn px-3.5 py-2 text-base sm:text-lg text-stone-300">Saltar prólogo</button>
+          <button id="btn-prologue-next" class="kl-btn px-5 py-2.5 font-pixel text-xs text-amber-300 border-amber-400">SIGUIENTE ▶</button>
         </div>
       </div>
     </div>
@@ -317,7 +330,7 @@
         <canvas id="minimapCanvas" width="128" height="128" class="w-24 h-24 sm:w-32 sm:h-32 border-2 border-stone-600 bg-[#0b100d]"></canvas>
       </div>
 
-      <div id="hud-interact-prompt" class="hidden absolute bottom-36 sm:bottom-20 left-1/2 -translate-x-1/2 kl-box-sm px-4 py-1.5 pointer-events-auto cursor-pointer border-amber-400">
+      <div id="hud-interact-prompt" class="hidden absolute bottom-44 sm:bottom-20 left-1/2 -translate-x-1/2 kl-box-sm px-4 py-1.5 pointer-events-auto cursor-pointer border-amber-400">
         <span id="hud-interact-text" class="text-amber-200 text-lg sm:text-xl font-bold">Pulsa [A / Enter] para interactuar</span>
       </div>
 
@@ -340,7 +353,7 @@
         <button id="btn-battle-cancel-target" class="ml-3 px-2 py-0.5 bg-red-950/90 border border-red-400/80 text-sm text-red-100">Cancelar [B]</button>
       </div>
 
-      <div id="battle-bottom-panel" class="px-2 pt-2 pb-36 md:pb-3 w-full max-w-6xl mx-auto pointer-events-auto transition-all">
+      <div id="battle-bottom-panel" class="px-2 pt-2 pb-44 md:pb-3 w-full max-w-6xl mx-auto pointer-events-auto transition-all">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-stretch">
           <div id="battle-command-box" class="md:col-span-5 kl-box p-2.5 flex flex-col justify-between min-h-[142px]">
             <div class="flex items-center justify-between border-b-2 border-amber-900/70 pb-1 mb-1.5">
@@ -431,8 +444,8 @@
     <!-- ===================================================================== -->
     <!-- 6. SHOPS MODAL                                                        -->
     <!-- ===================================================================== -->
-    <div id="modal-shop" class="hidden absolute inset-0 z-40 bg-black/80 flex items-center justify-center p-2 sm:p-4">
-      <div class="kl-box w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div id="modal-shop" class="mobile-lift-bottom hidden absolute inset-0 z-40 bg-black/80 flex items-center justify-center p-2 sm:p-4">
+      <div class="kl-box w-full max-w-4xl max-h-[86vh] md:max-h-[92vh] flex flex-col overflow-hidden">
         <div class="px-4 py-3 border-b-2 border-amber-900/70 flex items-center justify-between bg-black/35">
           <div class="flex items-center gap-3">
             <span id="shop-icon" class="text-2xl sm:text-3xl">⚒️</span>
@@ -450,7 +463,7 @@
         </div>
 
         <div class="p-3 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-3 overflow-y-auto flex-1">
-          <div id="shop-items-list" class="md:col-span-7 flex flex-col gap-2 overflow-y-auto max-h-[55vh] pr-1"></div>
+          <div id="shop-items-list" class="md:col-span-7 flex flex-col gap-2 overflow-y-auto max-h-[50vh] md:max-h-[55vh] pr-1"></div>
           <div class="md:col-span-5 kl-box-sm p-3 flex flex-col justify-between bg-black/45">
             <div>
               <div class="font-pixel text-[10px] text-amber-300 mb-2 border-b-2 border-stone-700 pb-1">DETALLE Y COMPATIBILIDAD</div>
@@ -467,8 +480,8 @@
     <!-- ===================================================================== -->
     <!-- 7. PAUSE / PARTY MENU MODAL                                           -->
     <!-- ===================================================================== -->
-    <div id="modal-menu" class="hidden absolute inset-0 z-40 bg-black/85 flex items-center justify-center p-2 sm:p-4">
-      <div class="kl-box w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div id="modal-menu" class="mobile-lift-bottom hidden absolute inset-0 z-40 bg-black/85 flex items-center justify-center p-2 sm:p-4">
+      <div class="kl-box w-full max-w-5xl max-h-[86vh] md:max-h-[92vh] flex flex-col overflow-hidden">
         <div class="px-3 py-2.5 border-b-2 border-amber-900/70 flex flex-wrap items-center justify-between gap-2 bg-black/35">
           <div class="flex flex-wrap gap-1.5">
             <button data-tab="equip" class="menu-tab-btn kl-btn active px-3 py-1.5 text-base sm:text-lg">⚔️ Equipo</button>
@@ -492,12 +505,12 @@
     <!-- ===================================================================== -->
     <!-- 8. DIALOGUE MODAL                                                     -->
     <!-- ===================================================================== -->
-    <div id="modal-dialog" class="hidden absolute inset-x-0 bottom-6 z-50 flex justify-center px-4 pointer-events-auto">
+    <div id="modal-dialog" class="mobile-lift-dialog hidden absolute inset-x-0 bottom-6 z-50 flex justify-center px-4 pointer-events-auto">
       <div class="kl-box p-4 w-full max-w-2xl flex flex-col gap-2">
         <div id="dialog-speaker" class="font-medieval font-bold text-sm text-amber-300 tracking-wide">MENSAJE</div>
         <div id="dialog-text" class="kl-inset p-3 text-xl sm:text-2xl text-stone-100 leading-snug"></div>
         <div class="flex justify-end mt-1">
-          <button id="btn-dialog-next" class="kl-btn px-4 py-1 text-base sm:text-lg text-amber-300">Continuar ▶</button>
+          <button id="btn-dialog-next" class="kl-btn px-4 py-1.5 text-base sm:text-lg text-amber-300">Continuar ▶</button>
         </div>
       </div>
     </div>
@@ -532,7 +545,7 @@
       },
       barbaro: {
         id: 'barbaro', name: 'Bárbaro', role: 'Daño Bruto / Furia',
-        color: '#c2410c', trim: '#f59e0b', hair: '#5c2d16', hat: 'band',
+        color: '#c2410c', trim: '#f59e0b', hair: '#5c2d16', hat: 'horns',
         weaponTypes: ['hacha', 'mandoble', 'maza'],
         armorTypes: ['ligera', 'piel'],
         canShield: false,
@@ -554,7 +567,7 @@
       },
       explorador: {
         id: 'explorador', name: 'Explorador', role: 'Arco y Rastreo',
-        color: '#2f6f44', trim: '#eab308', hair: '#5c3a21', hat: 'hood',
+        color: '#2f6f44', trim: '#eab308', hair: '#5c3a21', hat: 'ranger_hood',
         weaponTypes: ['arco', 'espada_corta', 'lanza'],
         armorTypes: ['media', 'ligera'],
         canShield: false,
@@ -587,7 +600,7 @@
       },
       bardo: {
         id: 'bardo', name: 'Bardo', role: 'Buffs y Melodías',
-        color: '#be185d', trim: '#f9a8d4', hair: '#d97706', hat: 'cap',
+        color: '#be185d', trim: '#f9a8d4', hair: '#d97706', hat: 'feather_cap',
         weaponTypes: ['laud', 'espada_corta', 'daga'],
         armorTypes: ['ligera'],
         canShield: false,
@@ -598,7 +611,7 @@
       },
       brujo: {
         id: 'brujo', name: 'Brujo', role: 'Sombras y Drenaje',
-        color: '#4338ca', trim: '#a5b4fc', hair: '#1e1b4b', hat: 'wizard',
+        color: '#4338ca', trim: '#a5b4fc', hair: '#1e1b4b', hat: 'warlock_cowl',
         weaponTypes: ['varita', 'guadana', 'daga'],
         armorTypes: ['ligera', 'tunica'],
         canShield: false,
@@ -609,7 +622,7 @@
       },
       druida: {
         id: 'druida', name: 'Druida', role: 'Naturaleza y Fieras',
-        color: '#1f6f50', trim: '#86efac', hair: '#5c2d16', hat: 'hood',
+        color: '#1f6f50', trim: '#86efac', hair: '#5c2d16', hat: 'antlers',
         weaponTypes: ['baston', 'espada_corta', 'lanza'],
         armorTypes: ['ligera', 'piel'],
         canShield: false,
@@ -620,7 +633,7 @@
       },
       hechicero: {
         id: 'hechicero', name: 'Hechicero', role: 'Explosión Arcana',
-        color: '#be123c', trim: '#fda4af', hair: '#e2e8f0', hat: 'wizard',
+        color: '#be123c', trim: '#fda4af', hair: '#e2e8f0', hat: 'crown_hood',
         weaponTypes: ['varita', 'baston', 'daga'],
         armorTypes: ['tunica'],
         canShield: false,
@@ -1268,20 +1281,20 @@
         gp.classList.remove('hidden');
         if (battlePanel) {
           battlePanel.classList.remove('pb-3', 'md:pb-3');
-          battlePanel.classList.add('pb-36');
+          battlePanel.classList.add('pb-44');
         }
         if (interactPrompt) {
           interactPrompt.classList.remove('bottom-6');
-          interactPrompt.classList.add('bottom-36', 'sm:bottom-20');
+          interactPrompt.classList.add('bottom-44', 'sm:bottom-20');
         }
       } else {
         gp.classList.add('hidden');
         if (battlePanel) {
-          battlePanel.classList.remove('pb-36');
+          battlePanel.classList.remove('pb-44');
           battlePanel.classList.add('pb-3', 'md:pb-3');
         }
         if (interactPrompt) {
-          interactPrompt.classList.remove('bottom-36', 'sm:bottom-20');
+          interactPrompt.classList.remove('bottom-44', 'sm:bottom-20');
           interactPrompt.classList.add('bottom-6');
         }
       }
@@ -1346,7 +1359,7 @@
     document.getElementById('btn-prologue-skip').addEventListener('click', beginAdventureFromDraft);
 
     // ----------------------------------------------------------------------------
-    // 6. PARTY CREATION SCREEN
+    // 6. PARTY CREATION SCREEN (WITH CLASS SPRITE PREVIEWS)
     // ----------------------------------------------------------------------------
     function renderPartyCreation() {
       const container = document.getElementById('party-slots-container');
@@ -1354,6 +1367,7 @@
 
       state.partyDraft.forEach((slot, idx) => {
         const cls = CLASSES[slot.classId];
+        const previewHero = createHero(slot.name, slot.classId);
         const card = document.createElement('div');
         card.className = 'kl-box-sm p-3 flex flex-col justify-between gap-2';
 
@@ -1370,6 +1384,14 @@
             <div class="flex items-center justify-between border-b-2 border-stone-700 pb-1.5 mb-2">
               <span class="font-pixel text-[10px] text-amber-300">HÉROE #${idx + 1}</span>
               <span class="text-xs text-stone-400">${cls.role}</span>
+            </div>
+            <div class="flex items-center gap-2.5 mb-2 kl-inset p-2">
+              <canvas data-class-preview="${idx}" width="64" height="64" class="w-14 h-14 shrink-0 border border-stone-700 bg-[#141916]"></canvas>
+              <div class="text-xs text-stone-300 leading-tight">
+                <div class="text-amber-200 font-bold text-sm">${cls.name}</div>
+                <div class="text-stone-400 mt-0.5">${ITEMS[previewHero.equip.weapon]?.name || 'Sin arma'}</div>
+                <div class="text-stone-400">${ITEMS[previewHero.equip.armor]?.name || 'Sin armadura'}</div>
+              </div>
             </div>
             <label class="block text-xs text-stone-300 mb-0.5">Nombre:</label>
             <input type="text" maxlength="14" value="${slot.name}" data-slot-name="${idx}"
@@ -1394,6 +1416,13 @@
           </div>
         `;
         container.appendChild(card);
+
+        const pCanvas = card.querySelector(`[data-class-preview="${idx}"]`);
+        if (pCanvas) {
+          const pCtx = pCanvas.getContext('2d');
+          pCtx.imageSmoothingEnabled = false;
+          drawHeroSpriteToContext(pCtx, previewHero, 32, 42, 2);
+        }
       });
 
       container.querySelectorAll('[data-slot-name]').forEach(inp => {
@@ -1494,7 +1523,7 @@
         if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
         e.preventDefault();
         triggerActionConfirm();
-      } else if (k === 'escape' || k === 'x') {
+      } else if (k === 'escape' || e.key === 'x') {
         e.preventDefault();
         triggerActionCancel();
       }
@@ -2580,9 +2609,13 @@
       document.getElementById('minimap-coords').textContent = `${ptx},${pty}`;
     }
 
+    function pxRectTo(targetCtx, x, y, w, h, color) {
+      targetCtx.fillStyle = color;
+      targetCtx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
     function pxRect(x, y, w, h, color) {
-      ctx.fillStyle = color;
-      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      pxRectTo(ctx, x, y, w, h, color);
     }
 
     function drawTile(t, px, py) {
@@ -2677,28 +2710,110 @@
       }
     }
 
-    function drawHeroSprite(hero, x, y, scale = 1) {
+    // Class-specific retro pixel sprite renderer (consistent across selection, overworld & battle)
+    function drawHeroSpriteToContext(targetCtx, hero, x, y, scale = 1) {
       const cls = CLASSES[hero.classId] || CLASSES.guerrero;
       const bx = Math.round(x);
       const by = Math.round(y);
       const s = Math.max(1, Math.round(scale));
+      const p = (rx, ry, rw, rh, col) => pxRectTo(targetCtx, rx, ry, rw, rh, col);
 
-      // Pixel shadow
-      pxRect(bx - 6 * s, by + 9 * s, 12 * s, 3 * s, 'rgba(0,0,0,0.5)');
+      // Dark outline & ground shadow
+      p(bx - 7 * s, by + 9 * s, 14 * s, 3 * s, 'rgba(0,0,0,0.55)');
+      p(bx - 7 * s, by - 3 * s, 14 * s, 13 * s, '#12100e');
 
-      // Tunic / Armor body
-      pxRect(bx - 6 * s, by - 2 * s, 12 * s, 11 * s, cls.color);
-      pxRect(bx - 6 * s, by + 3 * s, 12 * s, 2 * s, cls.trim);
+      // Tunic / Armor body & class trim
+      p(bx - 6 * s, by - 2 * s, 12 * s, 11 * s, cls.color);
+      p(bx - 6 * s, by + 3 * s, 12 * s, 2 * s, cls.trim);
 
-      // Head
-      pxRect(bx - 5 * s, by - 12 * s, 10 * s, 10 * s, '#f3cfb3');
+      // Boots / legs
+      p(bx - 5 * s, by + 7 * s, 4 * s, 3 * s, '#291d14');
+      p(bx + 1 * s, by + 7 * s, 4 * s, 3 * s, '#291d14');
 
-      // Pixel eyes
-      pxRect(bx - 3 * s, by - 8 * s, 2 * s, 2 * s, '#141414');
-      pxRect(bx + 2 * s, by - 8 * s, 2 * s, 2 * s, '#141414');
+      // Head outline & skin
+      p(bx - 6 * s, by - 13 * s, 12 * s, 11 * s, '#12100e');
+      p(bx - 5 * s, by - 12 * s, 10 * s, 10 * s, '#f3cfb3');
 
-      // Hair / Hat
-      pxRect(bx - 6 * s, by - 14 * s, 12 * s, 4 * s, cls.hair);
+      // Eyes
+      p(bx - 3 * s, by - 8 * s, 2 * s, 2 * s, '#141414');
+      p(bx + 2 * s, by - 8 * s, 2 * s, 2 * s, '#141414');
+
+      // Class-specific headgear & silhouettes
+      switch (cls.hat) {
+        case 'helmet': // Guerrero helm + plume
+          p(bx - 6 * s, by - 14 * s, 12 * s, 5 * s, '#94a3b8');
+          p(bx - 2 * s, by - 17 * s, 4 * s, 3 * s, cls.color);
+          break;
+        case 'horns': // Bárbaro horned helm
+          p(bx - 6 * s, by - 13 * s, 12 * s, 4 * s, '#5c2d16');
+          p(bx - 8 * s, by - 16 * s, 2 * s, 5 * s, '#e7dec8');
+          p(bx + 6 * s, by - 16 * s, 2 * s, 5 * s, '#e7dec8');
+          break;
+        case 'hood': // Pícaro dark hood
+          p(bx - 6 * s, by - 14 * s, 12 * s, 6 * s, cls.color);
+          p(bx - 6 * s, by - 9 * s, 2 * s, 4 * s, cls.color);
+          p(bx + 4 * s, by - 9 * s, 2 * s, 4 * s, cls.color);
+          break;
+        case 'ranger_hood': // Explorador hood + feather
+          p(bx - 6 * s, by - 14 * s, 12 * s, 5 * s, cls.color);
+          p(bx + 4 * s, by - 17 * s, 3 * s, 3 * s, cls.trim);
+          break;
+        case 'wizard': // Mago pointed hat
+          p(bx - 8 * s, by - 13 * s, 16 * s, 3 * s, cls.color);
+          p(bx - 5 * s, by - 17 * s, 10 * s, 4 * s, cls.color);
+          p(bx - 2 * s, by - 20 * s, 4 * s, 3 * s, cls.trim);
+          break;
+        case 'mitre': // Clérigo bishop mitre
+          p(bx - 5 * s, by - 17 * s, 10 * s, 5 * s, '#f8fafc');
+          p(bx - 1 * s, by - 16 * s, 2 * s, 3 * s, cls.color);
+          break;
+        case 'feather_cap': // Bardo cap + plume
+          p(bx - 6 * s, by - 13 * s, 12 * s, 3 * s, cls.color);
+          p(bx - 6 * s, by - 17 * s, 2 * s, 4 * s, cls.trim);
+          break;
+        case 'warlock_cowl': // Brujo dark cowl & horns
+          p(bx - 7 * s, by - 14 * s, 14 * s, 6 * s, '#1e1b4b');
+          p(bx - 7 * s, by - 17 * s, 2 * s, 3 * s, cls.trim);
+          p(bx + 5 * s, by - 17 * s, 2 * s, 3 * s, cls.trim);
+          break;
+        case 'antlers': // Druida antlers
+          p(bx - 6 * s, by - 13 * s, 12 * s, 3 * s, cls.hair);
+          p(bx - 8 * s, by - 18 * s, 2 * s, 6 * s, '#d6cfc2');
+          p(bx + 6 * s, by - 18 * s, 2 * s, 6 * s, '#d6cfc2');
+          break;
+        case 'crown_hood': // Hechicero arcane crown & hood
+          p(bx - 6 * s, by - 14 * s, 12 * s, 4 * s, cls.color);
+          p(bx - 5 * s, by - 16 * s, 10 * s, 2 * s, '#eab308');
+          break;
+        default:
+          p(bx - 6 * s, by - 14 * s, 12 * s, 4 * s, cls.hair);
+          break;
+      }
+
+      // Equipped Weapon & Shield pixel accents
+      const wep = hero.equip?.weapon ? ITEMS[hero.equip.weapon] : null;
+      const shd = hero.equip?.shield ? ITEMS[hero.equip.shield] : null;
+
+      if (wep) {
+        const wCol = wep.subType === 'varita' || wep.subType === 'baston' ? cls.trim : '#cbd5e1';
+        if (wep.subType === 'arco') {
+          p(bx + 7 * s, by - 10 * s, 2 * s, 12 * s, '#b45309');
+        } else if (wep.subType === 'laud') {
+          p(bx + 7 * s, by - 4 * s, 4 * s, 5 * s, '#d97706');
+        } else {
+          p(bx + 7 * s, by - 11 * s, 2 * s, 12 * s, wCol);
+          p(bx + 6 * s, by - 2 * s, 4 * s, 2 * s, cls.trim);
+        }
+      }
+
+      if (shd) {
+        p(bx - 10 * s, by - 2 * s, 4 * s, 7 * s, '#78716c');
+        p(bx - 9 * s, by - 1 * s, 2 * s, 5 * s, cls.trim);
+      }
+    }
+
+    function drawHeroSprite(hero, x, y, scale = 1) {
+      drawHeroSpriteToContext(ctx, hero, x, y, scale);
     }
 
     function drawEnemySprite(enemy, x, y, scale = 1) {
